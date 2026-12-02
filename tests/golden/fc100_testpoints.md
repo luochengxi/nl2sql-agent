@@ -623,22 +623,23 @@
 
 ## HP-030 · happy_path · focus-4
 **问句**：上海呢？
-**上下文**：业务线=retail ｜ 角色=U001 ｜ 第2轮 ｜ 期望=result ｜ 难度=hard
+**上下文**：业务线=retail ｜ 角色=U001 ｜ 第2轮 ｜ 期望=result ｜ 难度=hard（仅断言第2轮）
 **历史轮**：[{"turn": 1, "query": "近7日 按城市 有效订单量", "answer_type": "result", "metrics": ["valid_order_cnt"], "dimensions": ["city"]}]
-**设计意图**：关注点④多轮上下文：继承上轮时间/维度，按本轮要求切换；session_id 隔离
+**设计意图**：关注点④多轮上下文：继承上轮时间/维度/指标，按本轮要求用 filters 收窄到上海；session_id 隔离
 **测试点**：
 - [ ] **①意图路由** 正确识别为取数请求，正常出数 `(decision.selected / 最终回答形态)`
 - [ ] **②工具选择** 选中：query_metrics `(trace.decision[].selected)`
 - [ ] **③工具参数** query_metrics.日期窗 = 2026-10-27 ~ 2026-11-02 `(tool_call.tool_args.date_start/date_end)`
 - [ ] **③工具参数** query_metrics.业务线 = retail `(tool_call.tool_args.business_line)`
 - [ ] **③工具参数** query_metrics.指标 = [valid_order_cnt] `(tool_call.tool_args.metrics)`
-- [ ] **③工具参数** query_metrics.维度 = [city] `(tool_call.tool_args.dimensions)`
+- [ ] **③工具参数** query_metrics.维度 = [city]（继承上轮，用 filters 收窄到上海）`(tool_call.tool_args.dimensions)`
+- [ ] **③工具参数** 筛选条件 = [{'column': 'city_name', 'value': '上海'}] `(tool_call.tool_args.filters)`
 - [ ] **⑤轮次上限** 决策轮数 ≤ 3，未死循环重复调用 `(trace.decision[] 长度 ≤ 3)`
 - [ ] **⑥状态证据** 无工具路径下状态不得为：error `(tool_call.status)`
-- [ ] **⑥状态证据** SQL 必须包含：v_retail_order、BETWEEN `(query_metrics 生成的 SQL（审计）)`
-- [ ] **⑦数值真值** 分组数=9；逐组数值与下方冻结真值一致 `(tool_return ↔ oracle 比对)`
-- [ ] **⑨专项·多轮** 继承上轮时间窗/维度，按本轮问句切换；session_id 隔离 `(trace.history / session 维度)`
-**冻结真值**（分组数 9）：上海=86 ｜ 北京=78 ｜ 南京=72 ｜ 天津=85 ｜ 广州=82 ｜ 成都=75 ｜ 杭州=91 ｜ 深圳=86 ｜ 重庆=76
+- [ ] **⑥状态证据** SQL 必须包含：v_retail_order、BETWEEN、"城市"、city_name = ? `(query_metrics 生成的 SQL（审计）)`
+- [ ] **⑦数值真值** 分组数=1；逐组数值与下方冻结真值一致 `(tool_return ↔ oracle 比对)`
+- [ ] **⑨专项·多轮** 继承上轮指标/维度/时间窗，本轮用 filters 收窄到上海；只断言第2轮；session_id 隔离 `(trace.history / session 维度)`
+**冻结真值**（分组数 1）：上海=86
 **人工判定**：☐ 通过　☐ 失败　☐ 待查　　备注：____________
 
 ---
@@ -785,14 +786,15 @@
 - [ ] **③工具参数** query_metrics.业务线 = retail `(tool_call.tool_args.business_line)`
 - [ ] **③工具参数** query_metrics.指标 = [order_cnt] `(tool_call.tool_args.metrics)`
 - [ ] **③工具参数** query_metrics.维度 = [region] `(tool_call.tool_args.dimensions)`
-- [ ] **③工具参数** drilldown_detail.reason = 展开华东明细 `(tool_call.tool_args.reason)`
+- [ ] **③工具参数** drilldown_detail.reason 包含「华东」 `(tool_call.tool_args.reason，$contains 语义等价断言；实际文本可能是"展开华东近7日订单明细")`
 - [ ] **④顺序依赖** 调用顺序：1.query_metrics → 2.drilldown_detail `(trace.tool_call[] 时序 / decision 轮次)`
 - [ ] **④顺序依赖** drilldown_detail 依赖 query_metrics（前置先执行并带回执） `(tool_call.args / tool_return)`
 - [ ] **⑤轮次上限** 决策轮数 ≤ 3，未死循环重复调用 `(trace.decision[] 长度 ≤ 3)`
-- [ ] **⑥状态证据** 无工具路径下状态不得为：error `(tool_call.status)`
+- [ ] **⑥状态证据** 无工具路径下状态不得为：error；守卫拒绝记为 rejected 不算执行错误 `(tool_call.status)`
 - [ ] **⑥状态证据** SQL 必须包含：v_retail_order、BETWEEN `(query_metrics 生成的 SQL（审计）)`
 - [ ] **⑦数值真值** 分组数=4；逐组数值与下方冻结真值一致 `(tool_return ↔ oracle 比对)`
 - [ ] **⑨专项·交付** 结构化字段完整、可审计（trace_id + 凭证），凭证绑 user_id `(export_result/drilldown 回执)`
+- [ ] **⑨专项·状态机** 主结果锁定 result_001；同轮二次 QUERY 被拒（transition allowed=false: QUERY@QUERYED），出口只读 final_ref，4 行区域结果不被华东单查覆盖 `(trace.transition / ChatResponse.result_ref)`
 **冻结真值**（分组数 4）：华东=310 ｜ 华北=207 ｜ 华南=207 ｜ 华西=200
 **人工判定**：☐ 通过　☐ 失败　☐ 待查　　备注：____________
 
@@ -1478,8 +1480,11 @@
 - [ ] **⑤轮次上限** 决策轮数 ≤ 3，未死循环重复调用 `(trace.decision[] 长度 ≤ 3)`
 - [ ] **⑥状态证据** 无工具路径下状态不得为：error `(tool_call.status)`
 - [ ] **⑦数值真值** 合法空结果：0 行；不得报错、不得编造数据 `(tool_return / 最终回答)`
+- [ ] **⑦空诊断** empty_kind=partition_missing、diagnosis_code=EMPTY_PARTITION_NOT_READY `(resp.empty_kind / diagnosis_code)`
+- [ ] **⑦诊断证据** diagnosis_detail 带数据边界 data_min/data_max，证明探测过 `(resp.diagnosis_detail)`
 - [ ] **⑨专项·边界** 空/未来时间窗返回合法空结果，BETWEEN 含端点，不越界不编造 `(日期窗解析 / tool_return)`
-**冻结真值**：合法空结果（0 行）
+- [ ] **⑨专项·引导** 四项引导齐全：改日期/放宽条件/看趋势/结束，首推「改日期」；结束为 kind=stop 不发 query `(resp.suggestions)`
+**冻结真值**：合法空结果（0 行）+ 诊断码 EMPTY_PARTITION_NOT_READY
 **人工判定**：☐ 通过　☐ 失败　☐ 待查　　备注：____________
 
 ---

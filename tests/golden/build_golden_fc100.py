@@ -113,13 +113,17 @@ def tool(name, args, *, required=True, order=1, group=None, depends_on=None):
 
 def verdict(answer, *, sql_must=None, sql_must_not=None, rows=None, row_count=None,
             tools_must=None, tools_must_not=None, no_status=None, forbidden_text=None,
-            note="", baseline=None):
+            note="", baseline=None, empty_expect=None, suggestions_expect=None):
     v = {"answer_type": answer, "sql_must": sql_must or [], "sql_must_not": sql_must_not or [],
          "rows_exact": rows, "row_count": row_count, "tools_must": tools_must or [],
          "tools_must_not": tools_must_not or [], "no_tool_status": no_status or [],
          "forbidden_text": forbidden_text or [], "note": note}
     if baseline is not None:  # 关注点 9：只记基线，不作 pass/fail
         v["baseline_only"] = baseline
+    if empty_expect is not None:
+        v["empty_expect"] = empty_expect
+    if suggestions_expect is not None:
+        v["suggestions_expect"] = suggestions_expect
     return v
 
 
@@ -409,7 +413,10 @@ s7, e7, _ = win("r7")
 boundary = [
     ("BD-001", "future", "2026-12-01到2026-12-07各区域有效订单量", "result",
      {"rows": {}, "row_count": 0, "no_status": ["error"],
-      "note": "空窗口 → 合法空结果，不得编造；允许 empty 不允许 error"}),
+      "note": "空窗口(未来日期,超出数仓边界)→合法空结果result，不得编造；诊断码EMPTY_PARTITION_NOT_READY，引导首推改日期",
+      "empty_expect": {"empty_kind": "partition_missing",
+                       "diagnosis_code": "EMPTY_PARTITION_NOT_READY"},
+      "suggestions_expect": ["改日期", "放宽条件", "看趋势", "结束"]}),
     ("BD-002", "earliest", "2026-07-06各区域有效订单量", "result",
      {"rows": calc(["valid_order_cnt"], "region", "abs:2026-07-06~2026-07-06"),
       "note": "数仓最早一天，BETWEEN 含端点"}),

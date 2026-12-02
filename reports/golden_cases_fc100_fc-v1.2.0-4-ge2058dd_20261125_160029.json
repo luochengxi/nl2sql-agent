@@ -1,0 +1,235 @@
+{
+  "meta": {
+    "runner": "run_fc100.py",
+    "golden": "tests/golden/golden_cases_fc100.jsonl",
+    "golden_name": "golden_cases_fc100.jsonl",
+    "run_at": "2026-11-25T16:00:29",
+    "version": {
+      "git_describe": "fc-v1.2.0-4-ge2058dd",
+      "commit": "e2058dd",
+      "dirty": false,
+      "app_version": "unknown",
+      "source": "git"
+    },
+    "anchor_t": "2026-11-03",
+    "provider": "openai_like",
+    "endpoint": "POST /api/chat-fc",
+    "trace_endpoint": "GET /api/trace/{trace_id}",
+    "soft_samples": 0,
+    "report_file": "reports/golden_cases_fc100_fc-v1.2.0-4-ge2058dd_20261125_160029.json"
+  },
+  "summary": {
+    "total": 1,
+    "pass": 0,
+    "fail": 1,
+    "pass_rate": 0.0,
+    "elapsed_s": 11.5
+  },
+  "cases": [
+    {
+      "id": "HP-030",
+      "category": "happy_path",
+      "expected_action": "result",
+      "query": "上海呢？",
+      "focus": [
+        "focus-4"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "note": "关注点④多轮上下文：继承上轮时间/维度，按本轮要求切换；session_id 隔离",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "sql_must 缺片段: \"城市\"",
+        "sql_must 缺片段: \"有效订单量\"",
+        "rows_exact 不符: 期望 {'上海': 86, '北京': 78, '南京': 72, '天津': 85, '广州': 82, '成都': 75, '杭州': 91, '深圳': 86, '重庆': 76}，实得 [[644.58]]",
+        "row_count: 期望 9，实得 1",
+        "query_metrics.metrics: 期望 ['valid_order_cnt']，实得 ['aov']",
+        "query_metrics.dimensions: 期望 ['city']，实得 None"
+      ],
+      "trace_id": "41a0fa5f16a1",
+      "trace_url": "GET /api/trace/41a0fa5f16a1",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/41a0fa5f16a1 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 1 行，指标：客单价。\n· 合计：客单价=644.58\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT ROUND(SUM(pay_amount) / NULLIF(SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END), 0), 2) AS \"客单价\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND city_name = ?",
+        "row_count": 1,
+        "rows_head": [
+          [
+            644.58
+          ]
+        ],
+        "suggestions": [
+          "按天看趋势",
+          "换成销售额 / 客单价对比",
+          "查看零售线明细",
+          "导出 CSV / Excel"
+        ],
+        "confidence": 0.9,
+        "compare": null
+      },
+      "trace": {
+        "decisions": [
+          {
+            "round": 1,
+            "selected": [
+              "query_history"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_df71d6cc4b0d4e67aa94706a",
+                "name": "query_history",
+                "arguments": {
+                  "limit": 5
+                }
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_a1704373e14b4927a746583d",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "aov"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "filters": [
+                    {
+                      "column": "city_name",
+                      "value": "上海"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "round": 1,
+            "tool_name": "query_history",
+            "tool_args": {
+              "limit": 5
+            },
+            "status": "ok",
+            "tool_return": {
+              "history_count": 5,
+              "recent": [
+                "2026-11-02 华东区域平均客单价",
+                "2026-11-02 华东区域平均平均履约时效",
+                "2026-11-02 华东区域累计佣金",
+                "2026-11-02 华东区域累计销量",
+                "2026-11-02 华东区域累计成交额"
+              ]
+            },
+            "error": null,
+            "latency_ms": 2.8
+          },
+          {
+            "round": 2,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "aov"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "filters": [
+                {
+                  "column": "city_name",
+                  "value": "上海"
+                }
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "客单价"
+              ],
+              "rows": [
+                [
+                  644.58
+                ]
+              ],
+              "sql": "SELECT ROUND(SUM(pay_amount) / NULLIF(SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END), 0), 2) AS \"客单价\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND city_name = ?",
+              "view": "v_retail_order"
+            },
+            "error": null,
+            "latency_ms": 22.09
+          }
+        ],
+        "n_decisions": 3,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"城市\"",
+            "\"有效订单量\"",
+            "BETWEEN",
+            "SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END)",
+            "city_name",
+            "order_date",
+            "v_retail_order"
+          ],
+          "rows_exact": {
+            "上海": 86,
+            "北京": 78,
+            "南京": 72,
+            "天津": 85,
+            "广州": 82,
+            "成都": 75,
+            "杭州": 91,
+            "深圳": 86,
+            "重庆": 76
+          },
+          "row_count": 9,
+          "no_tool_status": [
+            "error"
+          ],
+          "note": "关注点④多轮上下文：继承上轮时间/维度，按本轮要求切换；session_id 隔离"
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "dimensions": [
+                "city"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02"
+            },
+            "required": true,
+            "order": 1
+          }
+        ]
+      },
+      "runner_error": null,
+      "elapsed_ms": 11493.2
+    }
+  ]
+}

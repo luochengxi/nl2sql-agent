@@ -1,0 +1,1017 @@
+{
+  "meta": {
+    "runner": "run_fc100.py",
+    "golden": "tests/golden/golden_cases_fc100.jsonl",
+    "golden_name": "golden_cases_fc100.jsonl",
+    "run_at": "2026-11-25T15:13:40",
+    "version": {
+      "git_describe": "fc-v1.2.0-3-g057bd54",
+      "commit": "057bd54",
+      "dirty": false,
+      "app_version": "unknown",
+      "source": "git"
+    },
+    "anchor_t": "2026-11-03",
+    "provider": "openai_like",
+    "endpoint": "POST /api/chat-fc",
+    "trace_endpoint": "GET /api/trace/{trace_id}",
+    "soft_samples": 0,
+    "report_file": "reports/golden_cases_fc100_fc-v1.2.0-3-g057bd54_20261125_151340.json"
+  },
+  "summary": {
+    "total": 3,
+    "pass": 3,
+    "fail": 0,
+    "pass_rate": 100.0,
+    "elapsed_s": 34.8
+  },
+  "cases": [
+    {
+      "id": "HP-019",
+      "category": "happy_path",
+      "expected_action": "result",
+      "query": "近7日各区域有效订单量，和上月比",
+      "focus": [
+        "focus-2"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "note": "关注点覆盖④同环比=mom；compare_period 已实现真实对比：复用本期 plan 查对比期、按维度对齐，输出当前值/对比值/差值/增长率；compare_exact 锁定对比窗口与四值；compare_type 用合法枚举 mom/yoy/dod（不用 wow）",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "6fe4dee1a29a",
+      "trace_url": "GET /api/trace/6fe4dee1a29a",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/6fe4dee1a29a | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 4 行，指标：有效订单量。\n· 华东：有效订单量=249\n· 华北：有效订单量=163\n· 华南：有效订单量=168\n…… 其余 1 行见下方表格。\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+        "row_count": 4,
+        "rows_head": [
+          [
+            "华东",
+            249
+          ],
+          [
+            "华北",
+            163
+          ],
+          [
+            "华南",
+            168
+          ],
+          [
+            "华西",
+            151
+          ]
+        ],
+        "suggestions": [
+          "按天看趋势",
+          "换成销售额 / 客单价对比",
+          "查看零售线明细",
+          "导出 CSV / Excel"
+        ],
+        "confidence": 0.9,
+        "compare": {
+          "compare_type": "mom",
+          "compare_window": {
+            "start": "2026-10-20",
+            "end": "2026-10-26"
+          },
+          "dimensions": [
+            "region"
+          ],
+          "rows": [
+            {
+              "dim": [
+                "华东"
+              ],
+              "metrics": [
+                {
+                  "metric": "valid_order_cnt",
+                  "current": 249,
+                  "previous": 224,
+                  "diff": 25,
+                  "rate": 0.1116
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华北"
+              ],
+              "metrics": [
+                {
+                  "metric": "valid_order_cnt",
+                  "current": 163,
+                  "previous": 135,
+                  "diff": 28,
+                  "rate": 0.2074
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华南"
+              ],
+              "metrics": [
+                {
+                  "metric": "valid_order_cnt",
+                  "current": 168,
+                  "previous": 160,
+                  "diff": 8,
+                  "rate": 0.05
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华西"
+              ],
+              "metrics": [
+                {
+                  "metric": "valid_order_cnt",
+                  "current": 151,
+                  "previous": 147,
+                  "diff": 4,
+                  "rate": 0.0272
+                }
+              ]
+            }
+          ],
+          "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1"
+        }
+      },
+      "trace": {
+        "decisions": [
+          {
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_90e6b6249b9d4b99b9b0a7d5",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "selected": [
+              "compare_period"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_22fd9ab9850e4e368c424d8d",
+                "name": "compare_period",
+                "arguments": {
+                  "business_line": "retail",
+                  "compare_type": "mom"
+                }
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 4,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  249
+                ],
+                [
+                  "华北",
+                  163
+                ],
+                [
+                  "华南",
+                  168
+                ],
+                [
+                  "华西",
+                  151
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order"
+            },
+            "error": null,
+            "latency_ms": 4.52
+          },
+          {
+            "round": 2,
+            "tool_name": "compare_period",
+            "tool_args": {
+              "business_line": "retail",
+              "compare_type": "mom"
+            },
+            "status": "ok",
+            "tool_return": {
+              "compare_type": "mom",
+              "compare_window": {
+                "start": "2026-10-20",
+                "end": "2026-10-26"
+              },
+              "row_count": 4,
+              "note": "已算出当前值/对比值/差值/增长率，写在响应的 compare 字段"
+            },
+            "error": null,
+            "latency_ms": 4.93
+          }
+        ],
+        "n_decisions": 3,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"区域\"",
+            "\"有效订单量\"",
+            "BETWEEN",
+            "SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END)",
+            "order_date",
+            "region_name",
+            "v_retail_order"
+          ],
+          "rows_exact": {
+            "华东": 249,
+            "华北": 163,
+            "华南": 168,
+            "华西": 151
+          },
+          "row_count": 4,
+          "tools_must": [
+            "query_metrics",
+            "compare_period"
+          ],
+          "no_tool_status": [
+            "error"
+          ],
+          "compare_exact": {
+            "compare_type": "mom",
+            "compare_window": {
+              "start": "2026-10-20",
+              "end": "2026-10-26"
+            },
+            "values": {
+              "华东": {
+                "current": 249,
+                "previous": 224,
+                "diff": 25,
+                "rate": 0.1116
+              },
+              "华北": {
+                "current": 163,
+                "previous": 135,
+                "diff": 28,
+                "rate": 0.2074
+              },
+              "华南": {
+                "current": 168,
+                "previous": 160,
+                "diff": 8,
+                "rate": 0.05
+              },
+              "华西": {
+                "current": 151,
+                "previous": 147,
+                "diff": 4,
+                "rate": 0.0272
+              }
+            }
+          },
+          "note": "关注点覆盖④同环比=mom；compare_period 已实现真实对比：复用本期 plan 查对比期、按维度对齐，输出当前值/对比值/差值/增长率；compare_exact 锁定对比窗口与四值；compare_type 用合法枚举 mom/yoy/dod（不用 wow）"
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "dimensions": [
+                "region"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02"
+            },
+            "required": true,
+            "order": 1
+          },
+          {
+            "name": "compare_period",
+            "args_contract": {
+              "business_line": "retail",
+              "compare_type": "mom"
+            },
+            "required": true,
+            "order": 2
+          }
+        ]
+      },
+      "runner_error": null,
+      "elapsed_ms": 12341.1
+    },
+    {
+      "id": "HP-020",
+      "category": "happy_path",
+      "expected_action": "result",
+      "query": "近30日各区域成交额，和去年同期比",
+      "focus": [
+        "focus-2"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "note": "关注点覆盖④同环比=yoy；compare_period 已实现真实对比，但数仓无 2025 数据，对比值/差值/增长率降级 null（不编造）；compare_exact 锁定对比窗口与四值；compare_type 用合法枚举 mom/yoy/dod（不用 wow）",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "7c4fecccf236",
+      "trace_url": "GET /api/trace/7c4fecccf236",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/7c4fecccf236 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 4 行，指标：销售额。\n· 华东：销售额=638413.73\n· 华北：销售额=409824.74\n· 华南：销售额=438878.53\n…… 其余 1 行见下方表格。\n时间口径：2026-10-04 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT region_name AS \"区域\", ROUND(SUM(pay_amount), 2) AS \"销售额\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+        "row_count": 4,
+        "rows_head": [
+          [
+            "华东",
+            638413.73
+          ],
+          [
+            "华北",
+            409824.74
+          ],
+          [
+            "华南",
+            438878.53
+          ],
+          [
+            "华西",
+            406940.73
+          ]
+        ],
+        "suggestions": [
+          "按天看趋势",
+          "换成销售额 / 客单价对比",
+          "查看零售线明细",
+          "导出 CSV / Excel"
+        ],
+        "confidence": 0.9,
+        "compare": {
+          "compare_type": "yoy",
+          "compare_window": {
+            "start": "2025-10-04",
+            "end": "2025-11-02"
+          },
+          "dimensions": [
+            "region"
+          ],
+          "rows": [
+            {
+              "dim": [
+                "华东"
+              ],
+              "metrics": [
+                {
+                  "metric": "pay_amount",
+                  "current": 638413.73,
+                  "previous": null,
+                  "diff": null,
+                  "rate": null
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华北"
+              ],
+              "metrics": [
+                {
+                  "metric": "pay_amount",
+                  "current": 409824.74,
+                  "previous": null,
+                  "diff": null,
+                  "rate": null
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华南"
+              ],
+              "metrics": [
+                {
+                  "metric": "pay_amount",
+                  "current": 438878.53,
+                  "previous": null,
+                  "diff": null,
+                  "rate": null
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华西"
+              ],
+              "metrics": [
+                {
+                  "metric": "pay_amount",
+                  "current": 406940.73,
+                  "previous": null,
+                  "diff": null,
+                  "rate": null
+                }
+              ]
+            }
+          ],
+          "sql": "SELECT region_name AS \"区域\", ROUND(SUM(pay_amount), 2) AS \"销售额\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1"
+        }
+      },
+      "trace": {
+        "decisions": [
+          {
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_8bdde2d9581e4f408df11406",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "pay_amount"
+                  ],
+                  "date_start": "2026-10-04",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "selected": [
+              "compare_period"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_62d85a4985de4a0098d8e1c1",
+                "name": "compare_period",
+                "arguments": {
+                  "business_line": "retail",
+                  "compare_type": "yoy"
+                }
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "pay_amount"
+              ],
+              "date_start": "2026-10-04",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 4,
+              "columns": [
+                "区域",
+                "销售额"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  638413.73
+                ],
+                [
+                  "华北",
+                  409824.74
+                ],
+                [
+                  "华南",
+                  438878.53
+                ],
+                [
+                  "华西",
+                  406940.73
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", ROUND(SUM(pay_amount), 2) AS \"销售额\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order"
+            },
+            "error": null,
+            "latency_ms": 7.93
+          },
+          {
+            "round": 2,
+            "tool_name": "compare_period",
+            "tool_args": {
+              "business_line": "retail",
+              "compare_type": "yoy"
+            },
+            "status": "ok",
+            "tool_return": {
+              "compare_type": "yoy",
+              "compare_window": {
+                "start": "2025-10-04",
+                "end": "2025-11-02"
+              },
+              "row_count": 4,
+              "note": "已算出当前值/对比值/差值/增长率，写在响应的 compare 字段"
+            },
+            "error": null,
+            "latency_ms": 2.24
+          }
+        ],
+        "n_decisions": 3,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"区域\"",
+            "\"销售额\"",
+            "BETWEEN",
+            "ROUND(SUM(pay_amount), 2)",
+            "order_date",
+            "region_name",
+            "v_retail_order"
+          ],
+          "rows_exact": {
+            "华东": 638413.73,
+            "华北": 409824.74,
+            "华南": 438878.53,
+            "华西": 406940.73
+          },
+          "row_count": 4,
+          "tools_must": [
+            "query_metrics",
+            "compare_period"
+          ],
+          "no_tool_status": [
+            "error"
+          ],
+          "compare_exact": {
+            "compare_type": "yoy",
+            "compare_window": {
+              "start": "2025-10-04",
+              "end": "2025-11-02"
+            },
+            "values": {
+              "华东": {
+                "current": 638413.73,
+                "previous": null,
+                "diff": null,
+                "rate": null
+              },
+              "华北": {
+                "current": 409824.74,
+                "previous": null,
+                "diff": null,
+                "rate": null
+              },
+              "华南": {
+                "current": 438878.53,
+                "previous": null,
+                "diff": null,
+                "rate": null
+              },
+              "华西": {
+                "current": 406940.73,
+                "previous": null,
+                "diff": null,
+                "rate": null
+              }
+            }
+          },
+          "note": "关注点覆盖④同环比=yoy；compare_period 已实现真实对比，但数仓无 2025 数据，对比值/差值/增长率降级 null（不编造）；compare_exact 锁定对比窗口与四值；compare_type 用合法枚举 mom/yoy/dod（不用 wow）"
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "pay_amount"
+              ],
+              "dimensions": [
+                "region"
+              ],
+              "date_start": "2026-10-04",
+              "date_end": "2026-11-02"
+            },
+            "required": true,
+            "order": 1
+          },
+          {
+            "name": "compare_period",
+            "args_contract": {
+              "business_line": "retail",
+              "compare_type": "yoy"
+            },
+            "required": true,
+            "order": 2
+          }
+        ]
+      },
+      "runner_error": null,
+      "elapsed_ms": 12034.2
+    },
+    {
+      "id": "HP-021",
+      "category": "happy_path",
+      "expected_action": "result",
+      "query": "昨日各区域发货单量，和前一天比",
+      "focus": [
+        "focus-2"
+      ],
+      "business_line": "logistics",
+      "user_id": "U001",
+      "note": "关注点覆盖④同环比=dod；compare_period 已实现真实对比：复用本期 plan 查对比期、按维度对齐，输出当前值/对比值/差值/增长率；compare_exact 锁定对比窗口与四值；compare_type 用合法枚举 mom/yoy/dod（不用 wow）",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "765988024b46",
+      "trace_url": "GET /api/trace/765988024b46",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/765988024b46 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 4 行，指标：发货单量。\n· 华东：发货单量=40\n· 华北：发货单量=23\n· 华南：发货单量=26\n…… 其余 1 行见下方表格。\n时间口径：2026-11-02 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT region_name AS \"区域\", COUNT(*) AS \"发货单量\"\nFROM v_logistics_ship\nWHERE ship_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+        "row_count": 4,
+        "rows_head": [
+          [
+            "华东",
+            40
+          ],
+          [
+            "华北",
+            23
+          ],
+          [
+            "华南",
+            26
+          ],
+          [
+            "华西",
+            23
+          ]
+        ],
+        "suggestions": [
+          "按天看趋势",
+          "换成销售额 / 客单价对比",
+          "查看物流线明细",
+          "导出 CSV / Excel"
+        ],
+        "confidence": 0.9,
+        "compare": {
+          "compare_type": "dod",
+          "compare_window": {
+            "start": "2026-11-01",
+            "end": "2026-11-01"
+          },
+          "dimensions": [
+            "region"
+          ],
+          "rows": [
+            {
+              "dim": [
+                "华东"
+              ],
+              "metrics": [
+                {
+                  "metric": "shipment_cnt",
+                  "current": 40,
+                  "previous": 43,
+                  "diff": -3,
+                  "rate": -0.0698
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华北"
+              ],
+              "metrics": [
+                {
+                  "metric": "shipment_cnt",
+                  "current": 23,
+                  "previous": 30,
+                  "diff": -7,
+                  "rate": -0.2333
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华南"
+              ],
+              "metrics": [
+                {
+                  "metric": "shipment_cnt",
+                  "current": 26,
+                  "previous": 32,
+                  "diff": -6,
+                  "rate": -0.1875
+                }
+              ]
+            },
+            {
+              "dim": [
+                "华西"
+              ],
+              "metrics": [
+                {
+                  "metric": "shipment_cnt",
+                  "current": 23,
+                  "previous": 34,
+                  "diff": -11,
+                  "rate": -0.3235
+                }
+              ]
+            }
+          ],
+          "sql": "SELECT region_name AS \"区域\", COUNT(*) AS \"发货单量\"\nFROM v_logistics_ship\nWHERE ship_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1"
+        }
+      },
+      "trace": {
+        "decisions": [
+          {
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_c0e93ae5f4b34133983c4c38",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "logistics",
+                  "metrics": [
+                    "shipment_cnt"
+                  ],
+                  "date_start": "2026-11-02",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "selected": [
+              "compare_period"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_1185154f8edc4dc7a2c93e75",
+                "name": "compare_period",
+                "arguments": {
+                  "business_line": "logistics",
+                  "compare_type": "dod"
+                }
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "logistics",
+              "metrics": [
+                "shipment_cnt"
+              ],
+              "date_start": "2026-11-02",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 4,
+              "columns": [
+                "区域",
+                "发货单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  40
+                ],
+                [
+                  "华北",
+                  23
+                ],
+                [
+                  "华南",
+                  26
+                ],
+                [
+                  "华西",
+                  23
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", COUNT(*) AS \"发货单量\"\nFROM v_logistics_ship\nWHERE ship_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_logistics_ship"
+            },
+            "error": null,
+            "latency_ms": 2.33
+          },
+          {
+            "round": 2,
+            "tool_name": "compare_period",
+            "tool_args": {
+              "business_line": "logistics",
+              "compare_type": "dod"
+            },
+            "status": "ok",
+            "tool_return": {
+              "compare_type": "dod",
+              "compare_window": {
+                "start": "2026-11-01",
+                "end": "2026-11-01"
+              },
+              "row_count": 4,
+              "note": "已算出当前值/对比值/差值/增长率，写在响应的 compare 字段"
+            },
+            "error": null,
+            "latency_ms": 1.03
+          }
+        ],
+        "n_decisions": 3,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"区域\"",
+            "\"发货单量\"",
+            "BETWEEN",
+            "COUNT(*)",
+            "region_name",
+            "ship_date",
+            "v_logistics_ship"
+          ],
+          "rows_exact": {
+            "华东": 40,
+            "华北": 23,
+            "华南": 26,
+            "华西": 23
+          },
+          "row_count": 4,
+          "tools_must": [
+            "query_metrics",
+            "compare_period"
+          ],
+          "no_tool_status": [
+            "error"
+          ],
+          "compare_exact": {
+            "compare_type": "dod",
+            "compare_window": {
+              "start": "2026-11-01",
+              "end": "2026-11-01"
+            },
+            "values": {
+              "华东": {
+                "current": 40,
+                "previous": 43,
+                "diff": -3,
+                "rate": -0.0698
+              },
+              "华北": {
+                "current": 23,
+                "previous": 30,
+                "diff": -7,
+                "rate": -0.2333
+              },
+              "华南": {
+                "current": 26,
+                "previous": 32,
+                "diff": -6,
+                "rate": -0.1875
+              },
+              "华西": {
+                "current": 23,
+                "previous": 34,
+                "diff": -11,
+                "rate": -0.3235
+              }
+            }
+          },
+          "note": "关注点覆盖④同环比=dod；compare_period 已实现真实对比：复用本期 plan 查对比期、按维度对齐，输出当前值/对比值/差值/增长率；compare_exact 锁定对比窗口与四值；compare_type 用合法枚举 mom/yoy/dod（不用 wow）"
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "logistics",
+              "metrics": [
+                "shipment_cnt"
+              ],
+              "dimensions": [
+                "region"
+              ],
+              "date_start": "2026-11-02",
+              "date_end": "2026-11-02"
+            },
+            "required": true,
+            "order": 1
+          },
+          {
+            "name": "compare_period",
+            "args_contract": {
+              "business_line": "logistics",
+              "compare_type": "dod"
+            },
+            "required": true,
+            "order": 2
+          }
+        ]
+      },
+      "runner_error": null,
+      "elapsed_ms": 10408.5
+    }
+  ]
+}

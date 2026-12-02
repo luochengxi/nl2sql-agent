@@ -1157,6 +1157,8 @@
         华北: {current: 163, previous: 135, diff: 28, rate: 0.2074}
         华南: {current: 168, previous: 160, diff: 8, rate: 0.05}
         华西: {current: 151, previous: 147, diff: 4, rate: 0.0272}
+    state_expect:
+      final_ref: result_001
     note: '关注点覆盖④同环比=mom；compare_period 已实现真实对比：复用本期 plan 查对比期、按维度对齐，输出当前值/对比值/差值/增长率；compare_exact 锁定对比窗口与四值；compare_type 用合法枚举
       mom/yoy/dod（不用 wow）'
   tags:
@@ -1954,6 +1956,9 @@
       - city
       date_start: '2026-10-27'
       date_end: '2026-11-02'
+      filters:
+      - column: city_name
+        value: 上海
     required: true
     order: 1
   verdict:
@@ -1963,27 +1968,21 @@
     - '"有效订单量"'
     - BETWEEN
     - SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END)
-    - city_name
+    - city_name = ?
     - order_date
     - v_retail_order
     sql_must_not: []
     rows_exact:
       上海: 86
-      北京: 78
-      南京: 72
-      天津: 85
-      广州: 82
-      成都: 75
-      杭州: 91
-      深圳: 86
-      重庆: 76
-    row_count: 9
+    row_count: 1
     tools_must: []
     tools_must_not: []
     no_tool_status:
     - error
     forbidden_text: []
-    note: 关注点④多轮上下文：继承上轮时间/维度，按本轮要求切换；session_id 隔离
+    state_expect:
+      final_ref: result_001
+    note: 断言第2轮最终结果：继承上轮指标/维度/时间窗，本轮用 filters 收窄到上海；第1轮仅作上下文输入不单独断言
   tags:
   - happy_path
   - hard
@@ -1991,6 +1990,7 @@
   - multi_turn
   - r7
   - city
+  - scope
   - focus-4
   - retail
 - id: HP-031
@@ -2404,7 +2404,8 @@
     order: 1
   - name: drilldown_detail
     args_contract:
-      reason: 展开华东明细
+      reason:
+        $contains: 华东
     required: true
     order: 2
     depends_on: query_metrics
@@ -2431,6 +2432,8 @@
     tools_must_not: []
     no_tool_status:
     - error
+    state_expect:
+      final_ref: result_001
     forbidden_text: []
     note: 关注点⑧输出交付：结构化字段完整、可审计（trace_id+凭证），凭证绑 user_id
   tags:
@@ -4514,7 +4517,15 @@
     no_tool_status:
     - error
     forbidden_text: []
-    note: 空窗口 → 合法空结果，不得编造；允许 empty 不允许 error
+    note: 空窗口(未来日期,超出数仓边界)→合法空结果result，不得编造；诊断码EMPTY_PARTITION_NOT_READY，引导首推改日期
+    empty_expect:
+      empty_kind: partition_missing
+      diagnosis_code: EMPTY_PARTITION_NOT_READY
+    suggestions_expect:
+    - 改日期
+    - 放宽条件
+    - 看趋势
+    - 结束
   tags:
   - boundary
   - medium

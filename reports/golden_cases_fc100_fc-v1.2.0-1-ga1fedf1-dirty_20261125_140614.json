@@ -1,0 +1,170 @@
+{
+  "meta": {
+    "runner": "run_fc100.py",
+    "golden": "tests/golden/golden_cases_fc100.jsonl",
+    "golden_name": "golden_cases_fc100.jsonl",
+    "run_at": "2026-11-25T14:06:14",
+    "version": {
+      "git_describe": "fc-v1.2.0-1-ga1fedf1-dirty",
+      "commit": "a1fedf1",
+      "dirty": true,
+      "app_version": "unknown",
+      "source": "git"
+    },
+    "anchor_t": "2026-11-03",
+    "provider": "openai_like",
+    "endpoint": "POST /api/chat-fc",
+    "trace_endpoint": "GET /api/trace/{trace_id}",
+    "soft_samples": 0,
+    "report_file": "reports/golden_cases_fc100_fc-v1.2.0-1-ga1fedf1-dirty_20261125_140614.json"
+  },
+  "summary": {
+    "total": 1,
+    "pass": 1,
+    "fail": 0,
+    "pass_rate": 100.0,
+    "elapsed_s": 5.1
+  },
+  "cases": [
+    {
+      "id": "HP-011",
+      "category": "happy_path",
+      "expected_action": "result",
+      "query": "昨日有效订单量",
+      "focus": [
+        "focus-3"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "note": "六维覆盖: 指标valid_order_cnt/窗口y1；rows_exact 生成时冻结",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "5e34b00cf859",
+      "trace_url": "GET /api/trace/5e34b00cf859",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/5e34b00cf859 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 1 行，指标：有效订单量。\n· 合计：有效订单量=96\n时间口径：2026-11-02 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?",
+        "row_count": 1,
+        "rows_head": [
+          [
+            96
+          ]
+        ],
+        "suggestions": [
+          "按天看趋势",
+          "换成销售额 / 客单价对比",
+          "查看零售线明细",
+          "导出 CSV / Excel"
+        ],
+        "confidence": 0.9
+      },
+      "trace": {
+        "decisions": [
+          {
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_d06fcdd117cc45849b594a1c",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-11-02",
+                  "date_end": "2026-11-02"
+                }
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-11-02",
+              "date_end": "2026-11-02"
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  96
+                ]
+              ],
+              "sql": "SELECT SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?",
+              "view": "v_retail_order"
+            },
+            "error": null,
+            "latency_ms": 8.23
+          }
+        ],
+        "n_decisions": 2,
+        "n_tool_calls": 1
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"有效订单量\"",
+            "BETWEEN",
+            "SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END)",
+            "is_valid = 1",
+            "order_date",
+            "v_retail_order"
+          ],
+          "rows_exact": {
+            "2026-11-02": 96
+          },
+          "row_count": 1,
+          "no_tool_status": [
+            "error"
+          ],
+          "note": "六维覆盖: 指标valid_order_cnt/窗口y1；rows_exact 生成时冻结"
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "dimensions": [
+                ""
+              ],
+              "date_start": "2026-11-02",
+              "date_end": "2026-11-02"
+            },
+            "required": true,
+            "order": 1
+          }
+        ]
+      },
+      "runner_error": null,
+      "elapsed_ms": 5072.2
+    }
+  ]
+}

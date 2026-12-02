@@ -43,6 +43,8 @@
   .chip{border:1px solid var(--line);background:#fff;color:var(--primary);border-radius:999px;
     padding:5px 10px;font-size:12px;cursor:pointer}
   .chip:hover{background:var(--primary-soft)}
+  .chip-stop{color:#8a1c1c;border-color:#e6b3b3}
+  .chip-stop:hover{background:#fdecec}
   .composer{border-top:1px solid var(--line);padding:12px;display:flex;gap:8px;align-items:flex-end}
   textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:8px;padding:9px 10px;
     height:62px;outline:none;line-height:1.5}
@@ -170,8 +172,34 @@ async function init(){
   }catch(e){ toast('初始化失败：'+e.message); }
 }
 function setSuggestions(list){
-  $('suggestions').innerHTML = list.map(s=>`<span class="chip">${esc(s)}</span>`).join('');
-  $('suggestions').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ $('input').value=c.textContent; send(); });
+  const items=(list||[]).map(s=> typeof s==='string' ? {label:s,kind:'requery',query:s,action:{}} : s);
+  $('suggestions').innerHTML=items.map((s,i)=>{
+    const kind=s.kind||'requery';
+    const cls=kind==='stop' ? 'chip chip-stop' : 'chip';
+    return `<span class="${cls}" data-i="${i}">${esc(s.label||s.query||'')}</span>`;
+  }).join('');
+  $('suggestions').querySelectorAll('.chip').forEach(c=>c.onclick=async()=>{
+    const s=items[Number(c.dataset.i)];
+    if((s.kind||'requery')==='stop'){
+      try{ await api('/api/end',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({trace_id:state.last?.trace_id||'',turn_index:state.last?.turn_index||1,
+          user_id:state.userId||$('userSel').value,session_id:state.sessionId||''})}); }catch(e){}
+      $('suggestions').innerHTML=''; addMsg('bot','已结束本次查询。',''); return;
+    }
+    const patch=s.action?.patch||{};
+    // 结构化补丁直接改请求：不把答案式问句塞回输入框重新解析
+    if(patch.window && patch.window.startsWith('r')){
+      const n=parseInt(patch.window.slice(1),10);
+      const d=new Date(); d.setDate(d.getDate()-n);
+      const fmt=x=>x.toISOString().slice(0,10);
+      state.dateOverride={start:fmt(d),end:fmt(new Date(Date.now()-86400000))};
+    } else if(patch.date_start){
+      state.dateOverride={start:patch.date_start,end:patch.date_end};
+    }
+    if(patch.dimensions) state.dimOverride=patch.dimensions;
+    if(patch.clear_filters) state.clearFilters=true;
+    $('input').value=s.query||s.label||''; send();
+  });
 }
 function addMsg(role, text, kind=''){
   const box=$('messages');
@@ -187,12 +215,19 @@ async function send(){
   state.userId=$('userSel').value;
   addMsg('user',q);
   $('input').value=''; $('sendBtn').disabled=true;
+  $('suggestions').innerHTML='';   // 清空上一轮引导，避免陈旧选项残留
   try{
     const body={user_id:state.userId, query:q};
     if(state.sessionId) body.session_id=state.sessionId;
+    if(state.traceId) body.trace_id=state.traceId;
     const bl=$('blSel').value; if(bl) body.business_line=bl;
+    if(state.dateOverride){ body.date_start=state.dateOverride.start; body.date_end=state.dateOverride.end; }
+    if(state.dimOverride) body.dimensions=state.dimOverride;
+    if(state.clearFilters) body.clear_filters=true;
+    state.dateOverride=state.dimOverride=state.clearFilters=null;
     const r=await api('/api/chat-fc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     state.last=r;
+    if(r.trace_id){ state.traceId=r.trace_id; state.turnIndex=(state.turnIndex||0)+1; }
     addMsg('bot', r.text, r.answer_type);
     if(r.suggestions && r.suggestions.length) setSuggestions(r.suggestions);
     if(r.answer_type==='result') renderResult(r);

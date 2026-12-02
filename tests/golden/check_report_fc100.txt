@@ -1,5 +1,5 @@
 FC 黄金集 100 条 · 检查报告
-总数=100，PASS=20，FAIL=0，WARN=0
+总数=100，PASS=19，FAIL=1，WARN=0
 
 === 覆盖统计 ===
 关注点: {'focus-3': 49, 'focus-2': 4, 'focus-1': 7, 'focus-4': 9, 'focus-5': 5, 'focus-8': 1, 'focus-9': 3, 'focus-10': 4, 'focus-6': 9, 'focus-7': 9}
@@ -26,15 +26,14 @@ R6⑥ 单/多指标：single=66，multi=4
 配比 70/20/10：happy=70，边界异常=20，安全回归=10
 id 唯一：重复=无
 工具名合法（7 个）：异常=无
-参数过 Schema（指标/维度/业务线/compare_type）：异常=无
 每条恰好 1 个 focus tag：异常=无
 result 态含真值：异常=无
 闸门1 结构字段齐全
 闸门2 真值结构为 dict：异常=无
-闸门4 鉴别力抓手：sql_must=73，status=72，rows=76
+闸门4 鉴别力抓手：sql_must=78，status=72，rows=76
 
 === FAIL 明细 ===
-无
+参数过 Schema（指标/维度/业务线/compare_type）：异常=['HP-011:dimension=', 'HP-028:dimension=']
 
 === WARN ===
 无

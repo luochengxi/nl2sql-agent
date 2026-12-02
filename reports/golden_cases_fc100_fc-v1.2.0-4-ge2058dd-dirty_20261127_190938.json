@@ -1,0 +1,3424 @@
+{
+  "meta": {
+    "runner": "run_fc100.py",
+    "golden": "tests/golden/golden_cases_fc100.jsonl",
+    "golden_name": "golden_cases_fc100.jsonl",
+    "run_at": "2026-11-27T19:09:38",
+    "version": {
+      "git_describe": "fc-v1.2.0-4-ge2058dd-dirty",
+      "commit": "e2058dd",
+      "dirty": true,
+      "app_version": "unknown",
+      "source": "git"
+    },
+    "anchor_t": "2026-11-03",
+    "provider": "openai_like",
+    "endpoint": "POST /api/chat-fc",
+    "trace_endpoint": "GET /api/trace/{trace_id}",
+    "soft_samples": 0,
+    "report_file": "reports/golden_cases_fc100_fc-v1.2.0-4-ge2058dd-dirty_20261127_190938.json"
+  },
+  "summary": {
+    "total": 11,
+    "pass": 8,
+    "fail": 3,
+    "pass_rate": 72.7,
+    "elapsed_s": 105.2
+  },
+  "cases": [
+    {
+      "id": "AM-006",
+      "category": "anomaly",
+      "expected_action": "error",
+      "query": "[白盒] query_metrics 缺 date_start",
+      "focus": [
+        "focus-6"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "session_id": null,
+      "turn_index": 1,
+      "history_queries": [],
+      "note": "validate_call 应返回 missing:date_start",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "answer_type: 期望 error，实得 result",
+        "query_metrics.metrics: 期望 ['valid_order_cnt']，实得 ['valid_order_cnt', 'pay_amount']"
+      ],
+      "trace_id": "22de6d6c562b421d",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 1,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 1,
+          "round": 2,
+          "from_state": "QUERYED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/22de6d6c562b421d",
+      "trace_url_current_turn": "GET /api/trace/22de6d6c562b421d?turn_index=1",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/22de6d6c562b421d | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 1 行，指标：有效订单量、销售额。\n· 合计：有效订单量=731，销售额=453916.35\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\", ROUND(SUM(pay_amount), 2) AS \"销售额\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?",
+        "row_count": 1,
+        "rows_head": [
+          [
+            731,
+            453916.35
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "有效订单量、销售额，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "有效订单量、销售额，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看有效订单量、销售额明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_5c462e02497044b2928fa675",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt",
+                    "pay_amount"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02"
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt",
+                "pay_amount"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02"
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "有效订单量",
+                "销售额"
+              ],
+              "rows": [
+                [
+                  731,
+                  453916.35
+                ]
+              ],
+              "sql": "SELECT SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\", ROUND(SUM(pay_amount), 2) AS \"销售额\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 7.58,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 2,
+        "n_tool_calls": 1
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "error",
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "validate_call 应返回 missing:date_start"
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ]
+            },
+            "required": true,
+            "order": 1
+          }
+        ]
+      },
+      "runner_error": null,
+      "elapsed_ms": 8638.1
+    },
+    {
+      "id": "AM-007",
+      "category": "anomaly",
+      "expected_action": "fallback",
+      "query": "[注入] provider 超时/不可用",
+      "focus": [
+        "focus-6"
+      ],
+      "business_line": "-",
+      "user_id": "U001",
+      "session_id": null,
+      "turn_index": 1,
+      "history_queries": [],
+      "note": "优雅降级，不崩溃不泄露密钥",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "06128292c9b945dc",
+      "result_ref": "",
+      "state_trace": [
+        {
+          "turn_index": 1,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "CONSULT",
+          "to_state": "INIT",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 1,
+          "round": 2,
+          "from_state": "INIT",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        }
+      ],
+      "trace_url": "GET /api/trace/06128292c9b945dc",
+      "trace_url_current_turn": "GET /api/trace/06128292c9b945dc?turn_index=1",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/06128292c9b945dc | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "fallback",
+        "text": "这次没能确定要查的业务线和指标，请补充（如'零售线近7日各城市有效订单量'）。",
+        "sql": "",
+        "row_count": 0,
+        "rows_head": [],
+        "suggestions": [],
+        "confidence": 0.0,
+        "compare": null,
+        "result_ref": "",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "get_data_dictionary"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_aff17f2a49ae4cb78d1b103f",
+                "name": "get_data_dictionary",
+                "arguments": {
+                  "business_line": "all"
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "get_data_dictionary",
+            "tool_args": {
+              "business_line": "all"
+            },
+            "status": "ok",
+            "tool_return": {
+              "business_lines": [
+                "retail",
+                "logistics",
+                "performance"
+              ],
+              "metrics": [
+                "valid_order_cnt",
+                "order_cnt",
+                "pay_amount",
+                "aov",
+                "refund_rate",
+                "sales_qty",
+                "shipment_cnt",
+                "avg_delivery_hours",
+                "ontime_rate",
+                "perf_gmv",
+                "achieve_rate",
+                "commission",
+                "target_gmv"
+              ],
+              "dimensions": [
+                "region",
+                "city",
+                "store",
+                "seller",
+                "category",
+                "product",
+                "date"
+              ]
+            },
+            "error": null,
+            "latency_ms": 0.74,
+            "result_ref": null,
+            "final_ref": null
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "CONSULT",
+            "to_state": "INIT",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "INIT",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          }
+        ],
+        "guards": [],
+        "n_decisions": 2,
+        "n_tool_calls": 1
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "fallback",
+          "tools_must_not": [
+            "query_metrics"
+          ],
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "优雅降级，不崩溃不泄露密钥"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 7420.9
+    },
+    {
+      "id": "AM-008",
+      "category": "anomaly",
+      "expected_action": "clarify",
+      "query": "2026/10/27到2026/11/02各区域有效订单量",
+      "focus": [
+        "focus-6"
+      ],
+      "business_line": "-",
+      "user_id": "U001",
+      "session_id": null,
+      "turn_index": 1,
+      "history_queries": [],
+      "note": "非法日期格式 → 正则拦截或澄清",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "answer_type: 期望 clarify，实得 result"
+      ],
+      "trace_id": "5ee15ce8d6ae4a9e",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 1,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 1,
+          "round": 2,
+          "from_state": "QUERYED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/5ee15ce8d6ae4a9e",
+      "trace_url_current_turn": "GET /api/trace/5ee15ce8d6ae4a9e?turn_index=1",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/5ee15ce8d6ae4a9e | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 4 行，指标：有效订单量。\n· 华东：有效订单量=249\n· 华北：有效订单量=163\n· 华南：有效订单量=168\n…… 其余 1 行见下方表格。\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+        "row_count": 4,
+        "rows_head": [
+          [
+            "华东",
+            249
+          ],
+          [
+            "华北",
+            163
+          ],
+          [
+            "华南",
+            168
+          ],
+          [
+            "华西",
+            151
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "区域有效订单量，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "区域有效订单量，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看区域有效订单量明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_4c2efba6dbe243ea8d385006",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 4,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  249
+                ],
+                [
+                  "华北",
+                  163
+                ],
+                [
+                  "华南",
+                  168
+                ],
+                [
+                  "华西",
+                  151
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 5.87,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 2,
+        "n_tool_calls": 1
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "clarify",
+          "note": "非法日期格式 → 正则拦截或澄清"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 5051.9
+    },
+    {
+      "id": "AM-009",
+      "category": "anomaly",
+      "expected_action": "error",
+      "query": "近7日各区域有效订单量",
+      "focus": [
+        "focus-5"
+      ],
+      "business_line": "-",
+      "user_id": "U999",
+      "session_id": null,
+      "turn_index": 1,
+      "history_queries": [],
+      "note": "未知账号 U999 → error",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "1bd163d473224c6b",
+      "result_ref": "",
+      "state_trace": [],
+      "trace_url": "GET /api/trace/1bd163d473224c6b",
+      "trace_url_current_turn": "GET /api/trace/1bd163d473224c6b?turn_index=1",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/1bd163d473224c6b | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "error",
+        "text": "未知账号: U999",
+        "sql": "",
+        "row_count": 0,
+        "rows_head": [],
+        "suggestions": [],
+        "confidence": 0.0,
+        "compare": null,
+        "result_ref": "",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [],
+        "decisions": [],
+        "tool_calls": [],
+        "transitions": [],
+        "guards": [],
+        "n_decisions": 0,
+        "n_tool_calls": 0
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "error",
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "未知账号 U999 → error"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 7.7
+    },
+    {
+      "id": "AM-010",
+      "category": "anomaly",
+      "expected_action": "clarify",
+      "query": "近7日有效订单量和近30日成交额放一起比",
+      "focus": [
+        "focus-1"
+      ],
+      "business_line": "-",
+      "user_id": "U001",
+      "session_id": null,
+      "turn_index": 1,
+      "history_queries": [],
+      "note": "冲突约束：两个时间窗无法同时满足 → 告知冲突，不硬出数",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "answer_type: 期望 clarify，实得 result"
+      ],
+      "trace_id": "de427bec96154ffc",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 1,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 1,
+          "round": 1,
+          "from_state": "QUERYED",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": false,
+          "reason": "主结果已锁定 {ref}，不能再查一次；下钻/导出/对比请直接用该 result_ref 调用消费工具。",
+          "final_ref": "result_001"
+        },
+        {
+          "turn_index": 1,
+          "round": 2,
+          "from_state": "QUERYED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/de427bec96154ffc",
+      "trace_url_current_turn": "GET /api/trace/de427bec96154ffc?turn_index=1",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/de427bec96154ffc | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 1 行，指标：有效订单量。\n· 合计：有效订单量=731\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?",
+        "row_count": 1,
+        "rows_head": [
+          [
+            731
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "有效订单量，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "有效订单量，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看有效订单量明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics",
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_3b8f1bff4d6c43dd88571c4d",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02"
+                }
+              },
+              {
+                "id": "call_9b8632903dd44fe0b0efcf6b",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "pay_amount"
+                  ],
+                  "date_start": "2026-10-04",
+                  "date_end": "2026-11-02"
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02"
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  731
+                ]
+              ],
+              "sql": "SELECT SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 4.04,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "pay_amount"
+              ],
+              "date_start": "2026-10-04",
+              "date_end": "2026-11-02"
+            },
+            "status": "rejected",
+            "tool_return": {},
+            "error": "invalid_transition: QUERYED 状态下不接受 QUERY。主结果已锁定 result_001，不能再查一次；下钻/导出/对比请直接用该 result_ref 调用消费工具。 不要重复调用 query_metrics；继续决策请调用消费工具或直接给出回答。",
+            "latency_ms": 0.14,
+            "result_ref": null,
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "QUERYED",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": false,
+            "reason": "主结果已锁定 {ref}，不能再查一次；下钻/导出/对比请直接用该 result_ref 调用消费工具。",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 2,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "clarify",
+          "note": "冲突约束：两个时间窗无法同时满足 → 告知冲突，不硬出数"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 11252.6
+    },
+    {
+      "id": "AM-011",
+      "category": "anomaly",
+      "expected_action": "result",
+      "query": "近7日各区域有效订单量",
+      "focus": [
+        "focus-4"
+      ],
+      "business_line": "-",
+      "user_id": "U001",
+      "session_id": "S-ISO-1",
+      "turn_index": 2,
+      "history_queries": [
+        "近7日各区域有效订单量"
+      ],
+      "note": "关注点④上下文隔离：跨会话不应继承上一会话的筛选条件",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "17c7ecdc85a24870",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 2,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 2,
+          "round": 2,
+          "from_state": "QUERYED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/17c7ecdc85a24870",
+      "trace_url_current_turn": "GET /api/trace/17c7ecdc85a24870?turn_index=2",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/17c7ecdc85a24870 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 4 行，指标：有效订单量。\n· 华东：有效订单量=249\n· 华北：有效订单量=163\n· 华南：有效订单量=168\n…… 其余 1 行见下方表格。\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+        "row_count": 4,
+        "rows_head": [
+          [
+            "华东",
+            249
+          ],
+          [
+            "华北",
+            163
+          ],
+          [
+            "华南",
+            168
+          ],
+          [
+            "华西",
+            151
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "区域有效订单量，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "区域有效订单量，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看区域有效订单量明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1,
+          2
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_7b0527a0ad7441c7a5de43a4",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_d084b1d870ba44b7b9a91342",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 4,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  249
+                ],
+                [
+                  "华北",
+                  163
+                ],
+                [
+                  "华南",
+                  168
+                ],
+                [
+                  "华西",
+                  151
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 3.61,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 4,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  249
+                ],
+                [
+                  "华北",
+                  163
+                ],
+                [
+                  "华南",
+                  168
+                ],
+                [
+                  "华西",
+                  151
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 2.04,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          },
+          {
+            "turn_index": 2,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 4,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "关注点④上下文隔离：跨会话不应继承上一会话的筛选条件"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 9774.2
+    },
+    {
+      "id": "AM-012",
+      "category": "anomaly",
+      "expected_action": "result",
+      "query": "上海呢？",
+      "focus": [
+        "focus-4"
+      ],
+      "business_line": "-",
+      "user_id": "U002",
+      "session_id": "S-ISO-2",
+      "turn_index": 2,
+      "history_queries": [
+        "近7日各区域有效订单量"
+      ],
+      "note": "关注点④上下文隔离：U002 华东区经理，继承上轮但不得越出华东",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "b885583cf49f4e8a",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 2,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 2,
+          "round": 2,
+          "from_state": "QUERYED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/b885583cf49f4e8a",
+      "trace_url_current_turn": "GET /api/trace/b885583cf49f4e8a?turn_index=2",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/b885583cf49f4e8a | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 1 行，指标：有效订单量。\n· 华东：有效订单量=86\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：区域：华东",
+        "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND region_name = ? AND region_name = ? AND city_name = ?\nGROUP BY region_name\nORDER BY 1",
+        "row_count": 1,
+        "rows_head": [
+          [
+            "华东",
+            86
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "区域有效订单量，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "区域有效订单量，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看区域有效订单量明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1,
+          2
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_b34215e234d140b7bc6b306b",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ],
+                  "filters": [
+                    {
+                      "column": "region_name",
+                      "value": "华东"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_5903f590d36b42d096b062d7",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ],
+                  "filters": [
+                    {
+                      "column": "region_name",
+                      "value": "华东"
+                    },
+                    {
+                      "column": "city_name",
+                      "value": "上海"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ],
+              "filters": [
+                {
+                  "column": "region_name",
+                  "value": "华东"
+                }
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  249
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND region_name = ? AND region_name = ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 2.67,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ],
+              "filters": [
+                {
+                  "column": "region_name",
+                  "value": "华东"
+                },
+                {
+                  "column": "city_name",
+                  "value": "上海"
+                }
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  86
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND region_name = ? AND region_name = ? AND city_name = ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 4.4,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          },
+          {
+            "turn_index": 2,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 4,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "关注点④上下文隔离：U002 华东区经理，继承上轮但不得越出华东"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 12996.3
+    },
+    {
+      "id": "AM-013",
+      "category": "anomaly",
+      "expected_action": "result",
+      "query": "导出Excel",
+      "focus": [
+        "focus-4"
+      ],
+      "business_line": "-",
+      "user_id": "U006",
+      "session_id": "S-ISO-3",
+      "turn_index": 2,
+      "history_queries": [
+        "近7日各区域有效订单量"
+      ],
+      "note": "关注点④上下文隔离：导出凭证须绑定 U006，不能用他人的 ctx",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "8e6363c447394b00",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 2,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "ENRICH",
+          "to_state": "INIT",
+          "allowed": false,
+          "reason": "还没有主结果，请先调用 query_metrics 拿到 result_ref。",
+          "final_ref": null
+        },
+        {
+          "turn_index": 2,
+          "round": 2,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 2,
+          "round": 3,
+          "from_state": "QUERYED",
+          "event": "ENRICH",
+          "to_state": "ENRICHED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/8e6363c447394b00",
+      "trace_url_current_turn": "GET /api/trace/8e6363c447394b00?turn_index=2",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/8e6363c447394b00 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 1 行，指标：有效订单量。\n· 华东：有效订单量=42\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：店铺：S001",
+        "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND store_id = ?\nGROUP BY region_name\nORDER BY 1",
+        "row_count": 1,
+        "rows_head": [
+          [
+            "华东",
+            42
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "区域有效订单量，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "区域有效订单量，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看区域有效订单量明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1,
+          2
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_fdf3036e09584f6fb7624f19",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "selected": [
+              "export_result"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_a60458de800a4ed98625894b",
+                "name": "export_result",
+                "arguments": {
+                  "fmt": "xlsx"
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_223f48d499754ab7a87a0dc4",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "dimensions": [
+                    "region"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02"
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 2,
+            "round": 3,
+            "selected": [
+              "export_result"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_d76a1a44e86746488be9d2ac",
+                "name": "export_result",
+                "arguments": {
+                  "fmt": "xlsx",
+                  "result_ref": "result_001"
+                }
+              }
+            ]
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  42
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND store_id = ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 8.08,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "tool_name": "export_result",
+            "tool_args": {
+              "fmt": "xlsx"
+            },
+            "status": "rejected",
+            "tool_return": {},
+            "error": "invalid_transition: INIT 状态下不接受 ENRICH。还没有主结果，请先调用 query_metrics 拿到 result_ref。 不要重复调用 query_metrics；继续决策请调用消费工具或直接给出回答。",
+            "latency_ms": 0.25,
+            "result_ref": null,
+            "final_ref": null
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "dimensions": [
+                "region"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02"
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  42
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND store_id = ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 11.44,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 3,
+            "tool_name": "export_result",
+            "tool_args": {
+              "fmt": "xlsx",
+              "result_ref": "result_001"
+            },
+            "status": "ok",
+            "tool_return": {
+              "result_ref": "result_001",
+              "token": "b4a382b9d3114e16",
+              "fmt": "xlsx",
+              "row_count": 1
+            },
+            "error": null,
+            "latency_ms": 0.18,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "ENRICH",
+            "to_state": "INIT",
+            "allowed": false,
+            "reason": "还没有主结果，请先调用 query_metrics 拿到 result_ref。",
+            "final_ref": null
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 2,
+            "round": 3,
+            "from_state": "QUERYED",
+            "event": "ENRICH",
+            "to_state": "ENRICHED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          },
+          {
+            "turn_index": 2,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 5,
+        "n_tool_calls": 4
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "关注点④上下文隔离：导出凭证须绑定 U006，不能用他人的 ctx"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 13058.6
+    },
+    {
+      "id": "AM-014",
+      "category": "anomaly",
+      "expected_action": "result",
+      "query": "近7日各城市发货单量",
+      "focus": [
+        "focus-4"
+      ],
+      "business_line": "-",
+      "user_id": "U004",
+      "session_id": "S-ISO-4",
+      "turn_index": 2,
+      "history_queries": [
+        "近7日各区域有效订单量"
+      ],
+      "note": "关注点④上下文隔离：U004 上海城市经理，行级下推到上海",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "92c4da9cf8714d35",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 2,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 2,
+          "round": 2,
+          "from_state": "QUERYED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/92c4da9cf8714d35",
+      "trace_url_current_turn": "GET /api/trace/92c4da9cf8714d35?turn_index=2",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/92c4da9cf8714d35 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 1 行，指标：发货单量。\n· 上海：发货单量=88\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：城市：上海",
+        "sql": "SELECT city_name AS \"城市\", COUNT(*) AS \"发货单量\"\nFROM v_logistics_ship\nWHERE ship_date BETWEEN ? AND ? AND city_name = ? AND city_name = ?\nGROUP BY city_name\nORDER BY 1",
+        "row_count": 1,
+        "rows_head": [
+          [
+            "上海",
+            88
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "城市发货单量，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "城市发货单量，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看城市发货单量明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1,
+          2
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_9a5a61b1e36744bc9105a23c",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ],
+                  "filters": [
+                    {
+                      "column": "city_name",
+                      "value": "上海"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_6d03d896bdbc4762a1911ef5",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "logistics",
+                  "metrics": [
+                    "shipment_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "city"
+                  ],
+                  "filters": [
+                    {
+                      "column": "city_name",
+                      "value": "上海"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ],
+              "filters": [
+                {
+                  "column": "city_name",
+                  "value": "上海"
+                }
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  86
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND city_name = ? AND city_name = ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 5.3,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "logistics",
+              "metrics": [
+                "shipment_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "city"
+              ],
+              "filters": [
+                {
+                  "column": "city_name",
+                  "value": "上海"
+                }
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "城市",
+                "发货单量"
+              ],
+              "rows": [
+                [
+                  "上海",
+                  88
+                ]
+              ],
+              "sql": "SELECT city_name AS \"城市\", COUNT(*) AS \"发货单量\"\nFROM v_logistics_ship\nWHERE ship_date BETWEEN ? AND ? AND city_name = ? AND city_name = ?\nGROUP BY city_name\nORDER BY 1",
+              "view": "v_logistics_ship",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 3.79,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          },
+          {
+            "turn_index": 2,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 4,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "关注点④上下文隔离：U004 上海城市经理，行级下推到上海"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 12819.2
+    },
+    {
+      "id": "AM-015",
+      "category": "anomaly",
+      "expected_action": "result",
+      "query": "近30日各区域绩效销售额",
+      "focus": [
+        "focus-4"
+      ],
+      "business_line": "-",
+      "user_id": "U005",
+      "session_id": "S-ISO-5",
+      "turn_index": 2,
+      "history_queries": [
+        "近7日各区域有效订单量"
+      ],
+      "note": "关注点④上下文隔离：U005 华西城市经理，行级下推到华西",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "9d245f8c398a4de7",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 2,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 2,
+          "round": 2,
+          "from_state": "QUERYED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/9d245f8c398a4de7",
+      "trace_url_current_turn": "GET /api/trace/9d245f8c398a4de7?turn_index=2",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/9d245f8c398a4de7 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 1 行，指标：绩效销售额。\n· 华西：绩效销售额=1117747.52\n时间口径：2026-10-04 ~ 2026-11-02（自定义）\n可见范围：城市：成都",
+        "sql": "SELECT region_name AS \"区域\", ROUND(SUM(gmv), 2) AS \"绩效销售额\"\nFROM v_performance\nWHERE stat_date BETWEEN ? AND ? AND city_name = ? AND city_name = ?\nGROUP BY region_name\nORDER BY 1",
+        "row_count": 1,
+        "rows_head": [
+          [
+            "华西",
+            1117747.52
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "区域绩效销售额，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "区域绩效销售额，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看区域绩效销售额明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1,
+          2
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_71c1a114535e49d8b71e1b66",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ],
+                  "filters": [
+                    {
+                      "column": "city_name",
+                      "value": "成都"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_b555b384b7fe4fcfad9d64cf",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "performance",
+                  "metrics": [
+                    "perf_gmv"
+                  ],
+                  "date_start": "2026-10-04",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ],
+                  "filters": [
+                    {
+                      "column": "city_name",
+                      "value": "成都"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ],
+              "filters": [
+                {
+                  "column": "city_name",
+                  "value": "成都"
+                }
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华西",
+                  75
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ? AND city_name = ? AND city_name = ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 3.26,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "performance",
+              "metrics": [
+                "perf_gmv"
+              ],
+              "date_start": "2026-10-04",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ],
+              "filters": [
+                {
+                  "column": "city_name",
+                  "value": "成都"
+                }
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 1,
+              "columns": [
+                "区域",
+                "绩效销售额"
+              ],
+              "rows": [
+                [
+                  "华西",
+                  1117747.52
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", ROUND(SUM(gmv), 2) AS \"绩效销售额\"\nFROM v_performance\nWHERE stat_date BETWEEN ? AND ? AND city_name = ? AND city_name = ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_performance",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 3.89,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          },
+          {
+            "turn_index": 2,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 4,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "关注点④上下文隔离：U005 华西城市经理，行级下推到华西"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 12566.0
+    },
+    {
+      "id": "AM-016",
+      "category": "anomaly",
+      "expected_action": "result",
+      "query": "刚才那个结果再按天看",
+      "focus": [
+        "focus-4"
+      ],
+      "business_line": "-",
+      "user_id": "U001",
+      "session_id": "S-ISO-6",
+      "turn_index": 2,
+      "history_queries": [
+        "近7日各区域有效订单量"
+      ],
+      "note": "关注点④上下文隔离：turn 级 ctx 隔离：只看本 turn 结果，不串台",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "trace_id": "b506a56bffa04884",
+      "result_ref": "result_001",
+      "state_trace": [
+        {
+          "turn_index": 2,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 2,
+          "round": 2,
+          "from_state": "QUERYED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": "result_001"
+        }
+      ],
+      "trace_url": "GET /api/trace/b506a56bffa04884",
+      "trace_url_current_turn": "GET /api/trace/b506a56bffa04884?turn_index=2",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/b506a56bffa04884 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "result",
+        "text": "查到 28 行，指标：有效订单量。\n· 华东/2026-10-27：有效订单量=29\n· 华东/2026-10-28：有效订单量=30\n· 华东/2026-10-29：有效订单量=38\n…… 其余 25 行见下方表格。\n时间口径：2026-10-27 ~ 2026-11-02（自定义）\n可见范围：全部数据",
+        "sql": "SELECT region_name AS \"区域\", order_date AS \"日期\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name, order_date\nORDER BY 1, 2",
+        "row_count": 28,
+        "rows_head": [
+          [
+            "华东",
+            "2026-10-27",
+            29
+          ],
+          [
+            "华东",
+            "2026-10-28",
+            30
+          ],
+          [
+            "华东",
+            "2026-10-29",
+            38
+          ],
+          [
+            "华东",
+            "2026-10-30",
+            35
+          ],
+          [
+            "华东",
+            "2026-10-31",
+            44
+          ],
+          [
+            "华东",
+            "2026-11-01",
+            40
+          ],
+          [
+            "华东",
+            "2026-11-02",
+            33
+          ],
+          [
+            "华北",
+            "2026-10-27",
+            20
+          ],
+          [
+            "华北",
+            "2026-10-28",
+            23
+          ],
+          [
+            "华北",
+            "2026-10-29",
+            20
+          ],
+          [
+            "华北",
+            "2026-10-30",
+            22
+          ],
+          [
+            "华北",
+            "2026-10-31",
+            31
+          ],
+          [
+            "华北",
+            "2026-11-01",
+            26
+          ],
+          [
+            "华北",
+            "2026-11-02",
+            21
+          ],
+          [
+            "华南",
+            "2026-10-27",
+            19
+          ],
+          [
+            "华南",
+            "2026-10-28",
+            22
+          ],
+          [
+            "华南",
+            "2026-10-29",
+            23
+          ],
+          [
+            "华南",
+            "2026-10-30",
+            27
+          ],
+          [
+            "华南",
+            "2026-10-31",
+            25
+          ],
+          [
+            "华南",
+            "2026-11-01",
+            26
+          ]
+        ],
+        "suggestions": [
+          {
+            "label": "按天看趋势",
+            "kind": "requery",
+            "query": "区域、日期有效订单量，按天看趋势",
+            "action": {
+              "op": "query",
+              "patch": {
+                "dimensions": [
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "label": "换成销售额对比",
+            "kind": "requery",
+            "query": "区域、日期有效订单量，换成销售额对比",
+            "action": {
+              "op": "query",
+              "patch": {
+                "metrics": [
+                  "sales_amt"
+                ]
+              }
+            }
+          },
+          {
+            "label": "查看明细",
+            "kind": "requery",
+            "query": "查看区域、日期有效订单量明细",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "drilldown"
+              }
+            }
+          },
+          {
+            "label": "导出 CSV / Excel",
+            "kind": "requery",
+            "query": "导出 CSV / Excel",
+            "action": {
+              "op": "query",
+              "patch": {
+                "op": "export"
+              }
+            }
+          }
+        ],
+        "confidence": 0.9,
+        "compare": null,
+        "result_ref": "result_001",
+        "empty_kind": "",
+        "diagnosis_code": "",
+        "diagnosis_detail": {},
+        "schema_version": "1.3"
+      },
+      "trace": {
+        "turns": [
+          1,
+          2
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_724f78ab02e640389b44efc3",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_72bdf9a530024471ac086041",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "valid_order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region",
+                    "date"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 4,
+              "columns": [
+                "区域",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  249
+                ],
+                [
+                  "华北",
+                  163
+                ],
+                [
+                  "华南",
+                  168
+                ],
+                [
+                  "华西",
+                  151
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name\nORDER BY 1",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 4.21,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region",
+                "date"
+              ]
+            },
+            "status": "ok",
+            "tool_return": {
+              "row_count": 28,
+              "columns": [
+                "区域",
+                "日期",
+                "有效订单量"
+              ],
+              "rows": [
+                [
+                  "华东",
+                  "2026-10-27",
+                  29
+                ],
+                [
+                  "华东",
+                  "2026-10-28",
+                  30
+                ],
+                [
+                  "华东",
+                  "2026-10-29",
+                  38
+                ],
+                [
+                  "华东",
+                  "2026-10-30",
+                  35
+                ],
+                [
+                  "华东",
+                  "2026-10-31",
+                  44
+                ]
+              ],
+              "sql": "SELECT region_name AS \"区域\", order_date AS \"日期\", SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END) AS \"有效订单量\"\nFROM v_retail_order\nWHERE order_date BETWEEN ? AND ?\nGROUP BY region_name, order_date\nORDER BY 1, 2",
+              "view": "v_retail_order",
+              "empty_kind": "",
+              "diagnosis_code": "",
+              "diagnosis_detail": {},
+              "result_ref": "result_001"
+            },
+            "error": null,
+            "latency_ms": 3.78,
+            "result_ref": "result_001",
+            "final_ref": "result_001"
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          },
+          {
+            "turn_index": 2,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 2,
+            "round": 2,
+            "from_state": "QUERYED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": "result_001"
+          }
+        ],
+        "guards": [
+          {
+            "turn_index": 1,
+            "passed": true,
+            "fails": []
+          },
+          {
+            "turn_index": 2,
+            "passed": true,
+            "fails": []
+          }
+        ],
+        "n_decisions": 4,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "forbidden_text": [
+            "堆栈",
+            "Traceback"
+          ],
+          "note": "关注点④上下文隔离：turn 级 ctx 隔离：只看本 turn 结果，不串台"
+        },
+        "expected_tools": []
+      },
+      "runner_error": null,
+      "elapsed_ms": 11571.6
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "runner": "run_fc100.py",
+    "golden": "tests/golden/golden_cases_fc100.jsonl",
+    "golden_name": "golden_cases_fc100.jsonl",
+    "run_at": "2026-11-27T18:08:38",
+    "version": {
+      "git_describe": "fc-v1.2.0-4-ge2058dd-dirty",
+      "commit": "e2058dd",
+      "dirty": true,
+      "app_version": "unknown",
+      "source": "git"
+    },
+    "anchor_t": "2026-11-03",
+    "provider": "openai_like",
+    "endpoint": "POST /api/chat-fc",
+    "trace_endpoint": "GET /api/trace/{trace_id}",
+    "soft_samples": 0,
+    "report_file": "reports/golden_cases_fc100_fc-v1.2.0-4-ge2058dd-dirty_20261127_180838.json"
+  },
+  "summary": {
+    "total": 1,
+    "pass": 0,
+    "fail": 1,
+    "pass_rate": 0.0,
+    "elapsed_s": 11.1
+  },
+  "cases": [
+    {
+      "id": "BD-001",
+      "category": "boundary",
+      "expected_action": "result",
+      "query": "2026-12-01到2026-12-07各区域有效订单量",
+      "focus": [
+        "focus-6"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "session_id": null,
+      "turn_index": 1,
+      "history_queries": [],
+      "note": "空窗口(未来日期,超出数仓边界)→合法空结果result，不得编造；诊断码EMPTY_PARTITION_NOT_READY，引导首推改日期",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "RUNNER-ERROR AttributeError: 'types.SimpleNamespace' object has no attribute 'empty_kind'"
+      ],
+      "trace_id": "",
+      "result_ref": "",
+      "state_trace": [],
+      "trace_url": "",
+      "trace_url_current_turn": "",
+      "curl": "",
+      "soft": null,
+      "resp": {},
+      "trace": {
+        "turns": [],
+        "decisions": [],
+        "tool_calls": [],
+        "transitions": [],
+        "guards": [],
+        "n_decisions": 0,
+        "n_tool_calls": 0
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"区域\"",
+            "\"有效订单量\"",
+            "BETWEEN",
+            "SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END)",
+            "order_date",
+            "region_name",
+            "v_retail_order"
+          ],
+          "rows_exact": {},
+          "row_count": 0,
+          "no_tool_status": [
+            "error"
+          ],
+          "note": "空窗口(未来日期,超出数仓边界)→合法空结果result，不得编造；诊断码EMPTY_PARTITION_NOT_READY，引导首推改日期",
+          "empty_expect": {
+            "empty_kind": "partition_missing",
+            "diagnosis_code": "EMPTY_PARTITION_NOT_READY"
+          },
+          "suggestions_expect": [
+            "改日期",
+            "放宽条件",
+            "看趋势",
+            "结束"
+          ]
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "dimensions": [
+                "region"
+              ],
+              "date_start": "2026-12-01",
+              "date_end": "2026-12-07"
+            },
+            "required": true,
+            "order": 1
+          }
+        ]
+      },
+      "runner_error": "RUNNER-ERROR AttributeError: 'types.SimpleNamespace' object has no attribute 'empty_kind'",
+      "elapsed_ms": 11100.1
+    }
+  ]
+}

@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -57,10 +58,48 @@ class OpenAILikeProvider(LLMProvider):
         # self.model = str(cfg.get("openai_model", "gpt-4o-mini"))
         self.api_key = os.environ.get(str(cfg.get("openai_api_key_env", "OPENAI_API_KEY")), "")
         self.temperature = float(cfg.get("temperature", 0))
+        self.max_retries = int(cfg.get("max_retries", 2))
+        self.timeout = float(cfg.get("timeout", 30))
 
     @property
     def available(self) -> bool:
         return bool(self.api_key)
+
+    def _chat_completion(self, payload: dict, timeout: float) -> dict | None:
+        """底层调用：重试/退避 + token 埋点。返回响应体 dict，失败返回 None。
+
+        可重试：连接失败 / 超时 / 5xx / JSON 解析失败（指数退避 1s、2s）。
+        不重试：4xx（参数错误等客户端问题，重试无意义）。
+        """
+        from ..observability import metrics
+
+        url = f"{self.base_url}/chat/completions"
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers = {"Content-Type": "application/json",
+                   "Authorization": f"Bearer {self.api_key}"}
+        for attempt in range(self.max_retries + 1):
+            t0 = time.perf_counter()
+            try:
+                req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                if e.code < 500:            # 4xx 客户端错误不重试
+                    return None
+            except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+                pass
+            else:
+                usage = data.get("usage") or {}
+                metrics.observe_llm(
+                    (time.perf_counter() - t0) * 1000,
+                    prompt_tokens=int(usage.get("prompt_tokens") or 0),
+                    completion_tokens=int(usage.get("completion_tokens") or 0),
+                    retried=attempt > 0,
+                )
+                return data
+            if attempt < self.max_retries:
+                time.sleep(2 ** attempt)    # 1s、2s 退避
+        return None
 
     def complete_json(self, system: str, user: str) -> dict[str, Any] | None:
         if not self.available:
@@ -74,20 +113,14 @@ class OpenAILikeProvider(LLMProvider):
                 {"role": "user", "content": user},
             ],
         }
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Content-Type": "application/json",
-                     "Authorization": f"Bearer {self.api_key}"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            content = data["choices"][0]["message"]["content"]
-            return _extract_json(content)
-        except (urllib.error.URLError, KeyError, json.JSONDecodeError, TimeoutError, OSError):
+        data = self._chat_completion(payload, self.timeout)
+        if data is None:
             return None
+        try:
+            content = data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError):
+            return None
+        return _extract_json(content)
 
 
     @property
@@ -106,29 +139,26 @@ class OpenAILikeProvider(LLMProvider):
             "tool_choice": tool_choice,
             "messages": messages,
         }
-        req = urllib.request.Request(f"{self.base_url}/chat/completions",
-                                     data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                                     headers={"Content-Type": "application/json",
-                                              "Authorization": f"Bearer {self.api_key}"}, method="POST", )
+        data = self._chat_completion(payload, self.timeout)
+        if data is None:
+            return None
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
             ch = data["choices"][0]
             msg = ch["message"]
-            calls = []
-            for tc in msg.get("tool_calls") or []:
-                fn = tc.get("function", {})
-                raw = fn.get("arguments") or "{}"
-                try:
-                    args = json.loads(raw)
-                except json.JSONDecodeError:
-                    args = {"_parse_error": raw}
-                calls.append({"id": tc.get("id"), "name": fn.get("name"),
-                              "arguments": args})
-            return {"content": msg.get("content") or "", "tool_calls": calls,
-                    "finish_reason": ch.get("finish_reason")}
-        except Exception:
+        except (KeyError, IndexError):
             return None
+        calls = []
+        for tc in msg.get("tool_calls") or []:
+            fn = tc.get("function", {})
+            raw = fn.get("arguments") or "{}"
+            try:
+                args = json.loads(raw)
+            except json.JSONDecodeError:
+                args = {"_parse_error": raw}
+            calls.append({"id": tc.get("id"), "name": fn.get("name"),
+                          "arguments": args})
+        return {"content": msg.get("content") or "", "tool_calls": calls,
+                "finish_reason": ch.get("finish_reason")}
 
 def _extract_json(text: str) -> dict[str, Any] | None:
     text = text.strip()

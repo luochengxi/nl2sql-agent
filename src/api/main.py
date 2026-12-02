@@ -150,11 +150,35 @@ def api_chat_fc(req: ChatRequest):
     return chat_fc(req)
 
 
+class EndTurnRequest(BaseModel):
+    trace_id: str
+    turn_index: int = 1
+    user_id: str = ""
+    session_id: str = ""
 
-@app.get("/api/trace/{turn_id}")
-def api_trace(turn_id: str):
+
+@app.post("/api/end")
+def api_end_turn(req: EndTurnRequest):
+    """用户主动结束本轮（引导建议里的"结束"）。
+
+    服务端记 STOP transition span + audit，让"结束"成为可观测、可断言的事件，
+    而不是前端自己清空 chip 的 UI 动作。
+    """
+    from ..core import dispatcher
+    dispatcher.mark_done(req.trace_id, req.turn_index,
+                         round_no=dispatcher.MAX_ROUNDS,
+                         session_id=req.session_id, user_id=req.user_id)
+    audit.log(req.user_id, req.session_id, "end_turn",
+              trace_id=req.trace_id, turn_index=req.turn_index)
+    return {"ok": True, "trace_id": req.trace_id, "turn_index": req.turn_index}
+
+
+
+@app.get("/api/trace/{trace_id}")
+def api_trace(trace_id: str, turn_index: int | None = None):
+    """取链路 span。传 turn_index 只取该轮；不传取整个 trace（含多轮）。"""
     from ..observability import trace
-    return trace.turn(turn_id)
+    return trace.trace(trace_id, turn_index)
 
 
 

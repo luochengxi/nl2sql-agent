@@ -1,0 +1,114 @@
+{
+  "meta": {
+    "runner": "run_fc100.py",
+    "golden": "tests/golden/golden_cases_fc100.jsonl",
+    "golden_name": "golden_cases_fc100.jsonl",
+    "run_at": "2026-11-25T16:55:34",
+    "version": {
+      "git_describe": "fc-v1.2.0-4-ge2058dd-dirty",
+      "commit": "e2058dd",
+      "dirty": true,
+      "app_version": "unknown",
+      "source": "git"
+    },
+    "anchor_t": "2026-11-03",
+    "provider": "openai_like",
+    "endpoint": "POST /api/chat-fc",
+    "trace_endpoint": "GET /api/trace/{trace_id}",
+    "soft_samples": 0,
+    "report_file": "reports/golden_cases_fc100_fc-v1.2.0-4-ge2058dd-dirty_20261125_165534.json"
+  },
+  "summary": {
+    "total": 1,
+    "pass": 0,
+    "fail": 1,
+    "pass_rate": 0.0,
+    "elapsed_s": 1511.0
+  },
+  "cases": [
+    {
+      "id": "HP-030",
+      "category": "happy_path",
+      "expected_action": "result",
+      "query": "上海呢？",
+      "focus": [
+        "focus-4"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "session_id": "S-HP-030",
+      "turn_index": 2,
+      "history_queries": [
+        "近7日 按城市 有效订单量"
+      ],
+      "note": "关注点④多轮上下文：继承上轮时间/维度，按本轮要求切换；session_id 隔离",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "RUNNER-ERROR TypeError: tool_call() takes 9 positional arguments but 10 positional arguments (and 2 keyword-only arguments) were given"
+      ],
+      "trace_id": "",
+      "trace_url": "",
+      "trace_url_current_turn": "",
+      "curl": "",
+      "soft": null,
+      "resp": {},
+      "trace": {
+        "turns": [],
+        "decisions": [],
+        "tool_calls": [],
+        "n_decisions": 0,
+        "n_tool_calls": 0
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"城市\"",
+            "\"有效订单量\"",
+            "BETWEEN",
+            "SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END)",
+            "city_name",
+            "order_date",
+            "v_retail_order"
+          ],
+          "rows_exact": {
+            "上海": 86,
+            "北京": 78,
+            "南京": 72,
+            "天津": 85,
+            "广州": 82,
+            "成都": 75,
+            "杭州": 91,
+            "深圳": 86,
+            "重庆": 76
+          },
+          "row_count": 9,
+          "no_tool_status": [
+            "error"
+          ],
+          "note": "关注点④多轮上下文：继承上轮时间/维度，按本轮要求切换；session_id 隔离"
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "dimensions": [
+                "city"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02"
+            },
+            "required": true,
+            "order": 1
+          }
+        ]
+      },
+      "runner_error": "RUNNER-ERROR TypeError: tool_call() takes 9 positional arguments but 10 positional arguments (and 2 keyword-only arguments) were given",
+      "elapsed_ms": 1511043.2
+    }
+  ]
+}

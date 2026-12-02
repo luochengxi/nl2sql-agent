@@ -1,0 +1,345 @@
+{
+  "meta": {
+    "runner": "run_fc100.py",
+    "golden": "tests/golden/golden_cases_fc100.jsonl",
+    "golden_name": "golden_cases_fc100.jsonl",
+    "run_at": "2026-11-25T19:03:17",
+    "version": {
+      "git_describe": "fc-v1.2.0-4-ge2058dd-dirty",
+      "commit": "e2058dd",
+      "dirty": true,
+      "app_version": "unknown",
+      "source": "git"
+    },
+    "anchor_t": "2026-11-03",
+    "provider": "openai_like",
+    "endpoint": "POST /api/chat-fc",
+    "trace_endpoint": "GET /api/trace/{trace_id}",
+    "soft_samples": 0,
+    "report_file": "reports/golden_cases_fc100_fc-v1.2.0-4-ge2058dd-dirty_20261125_190317.json"
+  },
+  "summary": {
+    "total": 1,
+    "pass": 0,
+    "fail": 1,
+    "pass_rate": 0.0,
+    "elapsed_s": 13.7
+  },
+  "cases": [
+    {
+      "id": "HP-037",
+      "category": "happy_path",
+      "expected_action": "result",
+      "query": "近7日各区域订单量，展开华东明细",
+      "focus": [
+        "focus-8"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "session_id": null,
+      "turn_index": 1,
+      "history_queries": [],
+      "note": "关注点⑧输出交付：结构化字段完整、可审计（trace_id+凭证），凭证绑 user_id；同轮二次QUERY被状态机拒绝由state_expect证明",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "answer_type: 期望 result，实得 fallback",
+        "sql_must 缺片段: \"区域\"",
+        "sql_must 缺片段: \"订单量\"",
+        "sql_must 缺片段: BETWEEN",
+        "sql_must 缺片段: COUNT(*)",
+        "sql_must 缺片段: order_date",
+        "sql_must 缺片段: region_name",
+        "sql_must 缺片段: v_retail_order",
+        "rows_exact 不符: 期望 {'华东': 310, '华北': 207, '华南': 207, '华西': 200}，实得 []",
+        "row_count: 期望 4，实得 0",
+        "state_expect 缺被拒转移: QUERY@QUERYED（证明守卫未生效或模型未多查）",
+        "state_expect 缺 final_ref: result_001，实得 []",
+        "no_tool_status: [('query_metrics', 'error'), ('query_metrics', 'error')]",
+        "缺工具调用: drilldown_detail"
+      ],
+      "trace_id": "1e30ad40b60741b8",
+      "result_ref": "",
+      "state_trace": [
+        {
+          "turn_index": 1,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 1,
+          "round": 1,
+          "from_state": "INIT",
+          "event": "ERROR",
+          "to_state": "FAILED",
+          "allowed": true,
+          "reason": "NameError: name 'round_no' is not defined",
+          "final_ref": null
+        },
+        {
+          "turn_index": 1,
+          "round": 2,
+          "from_state": "FAILED",
+          "event": "QUERY",
+          "to_state": "QUERYED",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        },
+        {
+          "turn_index": 1,
+          "round": 3,
+          "from_state": "FAILED",
+          "event": "STOP",
+          "to_state": "DONE",
+          "allowed": true,
+          "reason": "",
+          "final_ref": null
+        }
+      ],
+      "trace_url": "GET /api/trace/1e30ad40b60741b8",
+      "trace_url_current_turn": "GET /api/trace/1e30ad40b60741b8?turn_index=1",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/1e30ad40b60741b8 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "fallback",
+        "text": "这次没能确定要查的业务线和指标，请补充（如'零售线近7日各城市有效订单量'）。",
+        "sql": "",
+        "row_count": 0,
+        "rows_head": [],
+        "suggestions": [],
+        "confidence": 0.0,
+        "compare": null,
+        "result_ref": ""
+      },
+      "trace": {
+        "turns": [
+          1
+        ],
+        "decisions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_b5a6fa0028f54238998aa2b2",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "metrics": [
+                    "order_cnt"
+                  ],
+                  "date_start": "2026-10-27",
+                  "date_end": "2026-11-02",
+                  "dimensions": [
+                    "region"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "selected": [
+              "query_metrics"
+            ],
+            "finish_reason": "tool_calls",
+            "raw": [
+              {
+                "id": "call_41ed655138364eb5a0e44c28",
+                "name": "query_metrics",
+                "arguments": {
+                  "business_line": "retail",
+                  "date_end": "2026-11-02",
+                  "date_start": "2026-10-27",
+                  "dimensions": [
+                    "region"
+                  ],
+                  "metrics": [
+                    "order_cnt"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "turn_index": 1,
+            "round": 3,
+            "selected": [],
+            "finish_reason": "stop",
+            "raw": []
+          }
+        ],
+        "tool_calls": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "metrics": [
+                "order_cnt"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02",
+              "dimensions": [
+                "region"
+              ]
+            },
+            "status": "error",
+            "tool_return": {},
+            "error": "NameError: name 'round_no' is not defined",
+            "latency_ms": 7.81,
+            "result_ref": null,
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "tool_name": "query_metrics",
+            "tool_args": {
+              "business_line": "retail",
+              "date_end": "2026-11-02",
+              "date_start": "2026-10-27",
+              "dimensions": [
+                "region"
+              ],
+              "metrics": [
+                "order_cnt"
+              ]
+            },
+            "status": "error",
+            "tool_return": {},
+            "error": "NameError: name 'round_no' is not defined",
+            "latency_ms": 2.17,
+            "result_ref": null,
+            "final_ref": null
+          }
+        ],
+        "transitions": [
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 1,
+            "from_state": "INIT",
+            "event": "ERROR",
+            "to_state": "FAILED",
+            "allowed": true,
+            "reason": "NameError: name 'round_no' is not defined",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 2,
+            "from_state": "FAILED",
+            "event": "QUERY",
+            "to_state": "QUERYED",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          },
+          {
+            "turn_index": 1,
+            "round": 3,
+            "from_state": "FAILED",
+            "event": "STOP",
+            "to_state": "DONE",
+            "allowed": true,
+            "reason": "",
+            "final_ref": null
+          }
+        ],
+        "guards": [],
+        "n_decisions": 3,
+        "n_tool_calls": 2
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"区域\"",
+            "\"订单量\"",
+            "BETWEEN",
+            "COUNT(*)",
+            "order_date",
+            "region_name",
+            "v_retail_order"
+          ],
+          "rows_exact": {
+            "华东": 310,
+            "华北": 207,
+            "华南": 207,
+            "华西": 200
+          },
+          "row_count": 4,
+          "tools_must": [
+            "query_metrics",
+            "drilldown_detail"
+          ],
+          "no_tool_status": [
+            "error"
+          ],
+          "note": "关注点⑧输出交付：结构化字段完整、可审计（trace_id+凭证），凭证绑 user_id；同轮二次QUERY被状态机拒绝由state_expect证明",
+          "state_expect": {
+            "final_ref": "result_001",
+            "rejected_events": [
+              "QUERY@QUERYED"
+            ],
+            "allowed_transitions": [
+              "INIT->QUERYED"
+            ]
+          }
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "order_cnt"
+              ],
+              "dimensions": [
+                "region"
+              ],
+              "date_start": "2026-10-27",
+              "date_end": "2026-11-02"
+            },
+            "required": true,
+            "order": 1
+          },
+          {
+            "name": "drilldown_detail",
+            "args_contract": {
+              "reason": {
+                "$contains": "华东"
+              }
+            },
+            "required": true,
+            "order": 2,
+            "depends_on": "query_metrics"
+          }
+        ]
+      },
+      "runner_error": null,
+      "elapsed_ms": 13683.4
+    }
+  ]
+}

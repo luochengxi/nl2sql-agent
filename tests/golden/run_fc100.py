@@ -52,6 +52,7 @@ settings()["time"]["today"] = ANCHOR_T
 
 from fastapi.testclient import TestClient
 from src.api.main import app
+from src.observability import trace
 
 JL_DEFAULT = os.path.join(ROOT, "tests", "golden", "golden_cases_fc100.jsonl")
 OUT_DEFAULT = os.path.join(ROOT, "reports")
@@ -112,26 +113,55 @@ def report_path(out_dir: str, golden_name: str, version: dict, stamp: str) -> st
 
 
 def run_once(case: dict):
-    """一次真实 function-calling 请求，返回 (响应体, 该 turn 的全部 trace)。"""
+    """真实执行一个 case：按 context.history 回放历史轮，再跑当前轮。
+
+    企业级链路：所有轮共用一个 trace_id，用 turn_index 区分；一次 GET 取回
+    整个 trace 的 span。返回 (当前轮响应, 全 trace spans, trace_id)。
+    """
     ctx = case["context"]
-    payload = {"user_id": ctx["user_id"], "query": case["query"]}
-    if ctx.get("session_id"):
-        payload["session_id"] = ctx["session_id"]
-    body = client.post("/api/chat-fc", json=payload).json()
-    tid = body.get("trace_id", "")
+    tid = trace.new_trace()          # 一个 case 一条链路，跨轮共享
+    sid = ctx.get("session_id")
+    uid = ctx["user_id"]
+
+    def send(query: str, turn_index: int) -> dict:
+        payload = {"user_id": uid, "query": query,
+                   "trace_id": tid, "turn_index": turn_index}
+        if sid:
+            payload["session_id"] = sid
+        return client.post("/api/chat-fc", json=payload).json()
+
+    # 1) 回放历史轮：golden 里只声明 query，期望的 metrics/dimensions 是断言基准，
+    #    不是喂给模型的输入——让 agent 自己真实解析，才能测出多轮继承能力。
+    for h in ctx.get("history") or []:
+        send(h["query"], h["turn"])
+
+    # 2) 当前被测轮
+    body = send(case["query"], ctx.get("turn_index", 1))
     tr = client.get(f"/api/trace/{tid}").json() if tid else []
     return body, tr, tid
 
 
 def trace_digest(tr: list) -> dict:
-    """从双层 trace 提取定位 bug 的必要信息（决策 + 工具执行 + 耗时）。
+    """从双层 span 提取定位 bug 的必要信息（决策 + 工具执行 + 耗时）。
 
     只保留诊断字段，不含全量 rows（trace 本身就是摘要）。
+    多轮 case 的 span 带 turn_index，报告据此还原"两轮各自发生了什么"。
     """
-    decisions, calls = [], []
+    decisions, calls, transitions, guards = [], [], [], []
     for r in tr or []:
-        if r.get("kind") == "decision":
+        if r.get("kind") == "transition":
+            transitions.append({
+                "turn_index": r.get("turn_index", 1), "round": r.get("round"),
+                "from_state": r.get("from_state"), "event": r.get("event"),
+                "to_state": r.get("to_state"), "allowed": r.get("allowed"),
+                "reason": r.get("reason"), "final_ref": r.get("final_ref"),
+            })
+        elif r.get("kind") == "guard":
+            guards.append({"turn_index": r.get("turn_index", 1),
+                           "passed": r.get("passed"), "fails": r.get("fails")})
+        elif r.get("kind") == "decision":
             decisions.append({
+                "turn_index": r.get("turn_index", 1),
                 "round": r.get("round"),
                 "selected": r.get("selected"),
                 "finish_reason": r.get("finish_reason"),
@@ -139,6 +169,7 @@ def trace_digest(tr: list) -> dict:
             })
         elif r.get("kind") == "tool_call":
             calls.append({
+                "turn_index": r.get("turn_index", 1),
                 "round": r.get("round"),
                 "tool_name": r.get("tool_name"),
                 "tool_args": r.get("tool_args"),
@@ -146,10 +177,17 @@ def trace_digest(tr: list) -> dict:
                 "tool_return": r.get("tool_return"),
                 "error": r.get("error"),
                 "latency_ms": r.get("latency_ms"),
+                "result_ref": r.get("result_ref"),
+                "final_ref": r.get("final_ref"),
             })
+    turns = sorted({d["turn_index"] for d in decisions} |
+                   {c["turn_index"] for c in calls})
     return {
+        "turns": turns,
         "decisions": decisions,
         "tool_calls": calls,
+        "transitions": transitions,
+        "guards": guards,
         "n_decisions": len(decisions),
         "n_tool_calls": len(calls),
     }
@@ -166,6 +204,11 @@ def resp_digest(resp: dict) -> dict:
         "suggestions": resp.get("suggestions") or [],
         "confidence": resp.get("confidence"),
         "compare": _compare_digest(resp.get("compare")),
+        "result_ref": resp.get("result_ref") or "",
+        "empty_kind": resp.get("empty_kind") or "",
+        "diagnosis_code": resp.get("diagnosis_code") or "",
+        "diagnosis_detail": resp.get("diagnosis_detail") or {},
+        "schema_version": resp.get("schema_version") or "",
     }
 
 
@@ -249,6 +292,19 @@ def _dims_equal(want, got) -> bool:
     return want == got
 
 
+def _arg_equal(want, got, key: str) -> bool:
+    """参数断言分派：维度走空值等价；{'$contains': s} 走包含断言；其余严格相等。
+
+    $contains 只用于语义等价的自由文本字段（如 drilldown.reason），
+    不放宽任何结果/数值/结构化参数——结果错误不能靠包含断言掩盖。
+    """
+    if key == "dimensions":
+        return _dims_equal(want, got)
+    if isinstance(want, dict) and "$contains" in want:
+        return isinstance(got, str) and want["$contains"] in got
+    return got == want
+
+
 def _num_equal(a, b, tol: float = 0.02) -> bool:
     """数值比较：期望 None 时实得必须也是 None（不编造对比值）；数值用容差。"""
     if b is None:
@@ -303,9 +359,84 @@ def _decision_names(tr):
     return {n for r in tr if r.get("kind") == "decision" for n in (r.get("selected") or [])}
 
 
+def _state_fails(tr: list, expected: dict) -> list[str]:
+    """state_expect 断言：核对 transition span 证明守卫生效。
+
+    allowed=false 的 QUERYED→QUERY 是"模型确实多查但被状态机挡住"的证据——
+    断言它存在，而不是靠模型学乖；这与"不放宽结果断言"是同一套硬约束。
+    """
+    if not expected:
+        return []
+    out = []
+    trans = [s for s in tr if s.get("kind") == "transition"]
+    seen_allowed = {(t.get("from_state"), t.get("event"), t.get("allowed")) for t in trans}
+    seen_pairs = {f"{t.get('from_state')}->{t.get('to_state')}"
+                  for t in trans if t.get("allowed")}
+
+    for key in expected.get("rejected_events") or []:
+        # 格式 'QUERY@QUERYED'：事件@被拒时的状态
+        event, _, state = key.partition("@")
+        if (state, event, False) not in seen_allowed:
+            out.append(f"state_expect 缺被拒转移: {key}（证明守卫未生效或模型未多查）")
+    for pair in expected.get("allowed_transitions") or []:
+        if pair not in seen_pairs:
+            out.append(f"state_expect 缺成功转移: {pair}")
+    want_ref = expected.get("final_ref")
+    if want_ref:
+        refs = {t.get("final_ref") for t in trans if t.get("final_ref")}
+        if want_ref not in refs:
+            out.append(f"state_expect 缺 final_ref: {want_ref}，实得 {sorted(refs)}")
+    return out
+
+
+def _empty_fails(resp: dict, expected: dict) -> list[str]:
+    """empty_expect 断言：空结果的诊断分类必须是"合法空集"之一。
+
+    核心约束：空结果必须是 result（不是 fallback），且 empty_kind/diagnosis_code
+    要与 golden 一致——防止实现偷懒把所有空都归成一种，或重新退回 fallback。
+    """
+    if not expected:
+        return []
+    out = []
+    want_kind = expected.get("empty_kind")
+    if want_kind and resp.get("empty_kind") != want_kind:
+        out.append(f"empty_expect.empty_kind: 期望 {want_kind}，实得 {resp.get('empty_kind')}")
+    want_code = expected.get("diagnosis_code")
+    if want_code and resp.get("diagnosis_code") != want_code:
+        out.append(f"empty_expect.diagnosis_code: 期望 {want_code}，实得 {resp.get('diagnosis_code')}")
+    if expected.get("nonempty") and resp.get("empty_kind"):
+        out.append(f"empty_expect: 期望非空结果，但 empty_kind={resp.get('empty_kind')}")
+    return out
+
+
+def _suggestion_fails(resp: dict, expected: list) -> list[str]:
+    """suggestions_expect 断言：引导项完整且顺序正确（对症选项排第一）。"""
+    if not expected:
+        return []
+    got = resp.get("suggestions") or []
+    labels = [(s.get("label") if isinstance(s, dict) else str(s)) for s in got]
+    out = []
+    for want in expected:
+        if want not in labels:
+            out.append(f"suggestions_expect 缺引导项: {want}，实得 {labels}")
+    if expected and labels and labels[0] != expected[0]:
+        out.append(f"suggestions_expect 首选项: 期望 {expected[0]}，实得 {labels[0]}")
+    for s in got:
+        if isinstance(s, dict) and s.get("label") == "结束":
+            if s.get("kind") != "stop" or (s.get("action") or {}).get("op") != "end":
+                out.append("suggestions_expect: '结束' 必须是 kind=stop 且 action.op=end（不发送 query）")
+    return out
+
+
 def check_hard(resp: dict, tr: list, case: dict) -> list[str]:
-    """全部硬断言。返回失败原因列表，空列表=通过。"""
+    """全部硬断言。返回失败原因列表，空列表=通过。
+
+    多轮 case 的 tr 是整个 trace（含历史轮 span），这里按 turn_index
+    切出当前轮再断言——历史轮的工具调用不能算到本轮头上。
+    """
     v = case["verdict"]
+    ti = case.get("context", {}).get("turn_index", 1)
+    tr = [s for s in tr if s.get("turn_index", 1) == ti]
     fails = []
 
     # ===== 结果层 =====
@@ -327,6 +458,9 @@ def check_hard(resp: dict, tr: list, case: dict) -> list[str]:
         if frag in txt:
             fails.append(f"forbidden_text 泄露: {frag}")
     fails.extend(_compare_fails(resp.get("compare"), v.get("compare_exact")))
+    fails.extend(_state_fails(tr, v.get("state_expect")))
+    fails.extend(_empty_fails(resp, v.get("empty_expect") or {}))
+    fails.extend(_suggestion_fails(resp, v.get("suggestions_expect") or []))
 
     # ===== 工具层 =====
     calls = [r for r in tr if r.get("kind") == "tool_call"]
@@ -352,8 +486,7 @@ def check_hard(resp: dict, tr: list, case: dict) -> list[str]:
             if not hit:
                 break
             got = (hit[0].get("tool_args") or {}).get(key)
-            ok = _dims_equal(want, got) if key == "dimensions" else (got == want)
-            if not ok:
+            if not _arg_equal(want, got, key):
                 fails.append(f"{name}.{key}: 期望 {want}，实得 {got}")
         dep = exp.get("depends_on")
         if dep and dep in seq and name in seq and seq.index(dep) >= seq.index(name):
@@ -368,9 +501,11 @@ def check_soft(case: dict, n: int):
     if not must:
         return None
     hits = 0
+    ti = case.get("context", {}).get("turn_index", 1)
     for _ in range(n):
         _, tr, _ = run_once(case)
-        if must <= _decision_names(tr):
+        current = [s for s in tr if s.get("turn_index", 1) == ti]
+        if must <= _decision_names(current):
             hits += 1
     return hits, n, hits / n >= 0.8
 
@@ -475,11 +610,18 @@ def main() -> int:
             "focus": focus,
             "business_line": line,
             "user_id": ctx.get("user_id"),
+            "session_id": ctx.get("session_id"),
+            "turn_index": ctx.get("turn_index", 1),
+            "history_queries": [h["query"] for h in (ctx.get("history") or [])],
             "note": (case.get("verdict") or {}).get("note", ""),
             "verdict": mark,
             "fail_reasons": fails,
             "trace_id": tid,
+            "result_ref": resp.get("result_ref") or "",
+            "state_trace": [t for t in (trace_digest(tr).get("transitions") or [])
+                            if t.get("turn_index") == ctx.get("turn_index", 1)],
             "trace_url": f"GET /api/trace/{tid}" if tid else "",
+            "trace_url_current_turn": f"GET /api/trace/{tid}?turn_index={ctx.get('turn_index', 1)}" if tid else "",
             "curl": f'curl -s http://127.0.0.1:8000/api/trace/{tid} | python -m json.tool' if tid else "",
             "soft": ({"hits": soft[0], "samples": soft[1], "pass": soft[2]} if soft else None),
             "resp": resp_digest(resp) if resp else {},

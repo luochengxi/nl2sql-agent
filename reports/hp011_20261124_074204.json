@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "runner": "run_fc100.py",
+    "golden": "tests/golden/golden_cases_fc100.jsonl",
+    "golden_name": "golden_cases_fc100.jsonl",
+    "run_at": "2026-11-24T07:42:04",
+    "version": {
+      "git_describe": "fc-v1.2.0-1-ga1fedf1-dirty",
+      "commit": "a1fedf1",
+      "dirty": true,
+      "app_version": "unknown",
+      "source": "git"
+    },
+    "anchor_t": "2026-11-03",
+    "provider": "openai_like",
+    "endpoint": "POST /api/chat-fc",
+    "trace_endpoint": "GET /api/trace/{trace_id}",
+    "soft_samples": 0,
+    "report_file": "tests/golden/run_report_fc100_20261124_074204.txt",
+    "json_file": "reports/hp011_20261124_074204.json"
+  },
+  "summary": {
+    "total": 1,
+    "pass": 0,
+    "fail": 1,
+    "pass_rate": 0.0,
+    "elapsed_s": 0.7
+  },
+  "cases": [
+    {
+      "id": "HP-011",
+      "category": "happy_path",
+      "expected_action": "result",
+      "query": "昨日 有效订单量",
+      "focus": [
+        "focus-3"
+      ],
+      "business_line": "retail",
+      "user_id": "U001",
+      "note": "六维覆盖: 指标valid_order_cnt/维度默认date/窗口y1；rows_exact 生成时冻结",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "answer_type: 期望 result，实得 fallback",
+        "sql_must 缺片段: \"有效订单量\"",
+        "sql_must 缺片段: BETWEEN",
+        "sql_must 缺片段: SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END)",
+        "sql_must 缺片段: is_valid = 1",
+        "sql_must 缺片段: order_date",
+        "sql_must 缺片段: v_retail_order",
+        "rows_exact 不符: 期望 {'2026-11-02': 96}，实得 {}",
+        "row_count: 期望 1，实得 0",
+        "缺工具调用: query_metrics"
+      ],
+      "trace_id": "ee2e92fc9d77",
+      "trace_url": "GET /api/trace/ee2e92fc9d77",
+      "curl": "curl -s http://127.0.0.1:8000/api/trace/ee2e92fc9d77 | python -m json.tool",
+      "soft": null,
+      "resp": {
+        "answer_type": "fallback",
+        "text": "这次没能确定要查的业务线和指标，请补充（如'零售线近7日各城市有效订单量'）。",
+        "sql": "",
+        "row_count": 0,
+        "rows_head": [],
+        "suggestions": [],
+        "confidence": 0.0
+      },
+      "trace": {
+        "decisions": [],
+        "tool_calls": [],
+        "n_decisions": 0,
+        "n_tool_calls": 0
+      },
+      "expected": {
+        "verdict": {
+          "answer_type": "result",
+          "sql_must": [
+            "\"有效订单量\"",
+            "BETWEEN",
+            "SUM(CASE WHEN is_valid = 1 THEN 1 ELSE 0 END)",
+            "is_valid = 1",
+            "order_date",
+            "v_retail_order"
+          ],
+          "rows_exact": {
+            "2026-11-02": 96
+          },
+          "row_count": 1,
+          "no_tool_status": [
+            "error"
+          ],
+          "note": "六维覆盖: 指标valid_order_cnt/维度默认date/窗口y1；rows_exact 生成时冻结"
+        },
+        "expected_tools": [
+          {
+            "name": "query_metrics",
+            "args_contract": {
+              "business_line": "retail",
+              "metrics": [
+                "valid_order_cnt"
+              ],
+              "dimensions": [
+                "date"
+              ],
+              "date_start": "2026-11-02",
+              "date_end": "2026-11-02"
+            },
+            "required": true,
+            "order": 1
+          }
+        ]
+      },
+      "runner_error": null,
+      "elapsed_ms": 660.9
+    }
+  ]
+}

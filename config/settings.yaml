@@ -20,6 +20,8 @@ llm:
   openai_model: qwen4-max
   openai_api_key_env: OPENAI_API_KEY
   temperature: 0
+  max_retries: 2
+  timeout: 30
      #  openai_base_url: https://api.openai.com/v1
      #  openai_model: gpt-4o-mini
     #  openai_api_key_env: OPENAI_API_KEY
@@ -41,6 +43,12 @@ intent:
 session:
   ttl_minutes: 60
   max_history_turns: 10
+
+query:
+  # 结果行数上限：SQL 里直接 LIMIT 下推，不再"取全量再截断"
+  max_rows: 50000
+  # 单条 SQL 执行超时（毫秒）：通过 sqlite progress handler 中断失控查询
+  statement_timeout_ms: 5000
 
 export:
   formats:

@@ -10,13 +10,15 @@
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 from .config import business_lines, semantic, settings
 from .drilldown import create_drilldown_token
 from .executor import QueryResult, run
 from .intent import build_plan, slots_from_plan
 from ..memory.long_term import record_query
 from ..memory.session_store import Turn, get_store
-from .models import ChatRequest, ChatResponse, QueryPlan
+from .models import ChatRequest, ChatResponse, QueryPlan, Suggestion
 from .nl2sql import compile
 from .permission import PermissionDenied, load_user, scope_label
 from .rag import get_index
@@ -41,6 +43,15 @@ def _cached_run(compiled) -> QueryResult:
         _RESULT_CACHE.clear()
     _RESULT_CACHE[key] = result
     return result
+
+
+def _result_view(full: QueryResult, rows: list[list], columns: list[str]) -> QueryResult:
+    """构造出口视图：保留 QueryResult 的全部字段，避免残缺对象破坏下游契约。
+
+    BD-001 回归：出口曾用 SimpleNamespace(rows, columns) 替代完整结果，
+    导致 _summarize() 读取 empty_kind 时 AttributeError。
+    """
+    return replace(full, rows=rows, columns=columns)
 
 
 def _merge_compare(result: QueryResult, compare_result: QueryResult,
@@ -95,11 +106,20 @@ def _chart_spec(plan: QueryPlan, result: QueryResult) -> dict | None:
     }
 
 
+# 空结果话术：与 executor.empty_kind 一一对应，做到用户所见 = 系统诊断。
+EMPTY_TEXT = {
+    "partition_missing": "所选日期范围内数仓还没有产出数据（可能是 T+1 任务未跑完，或日期在未来）。",
+    "filter_exhausted": "该时间范围内有数据，但当前筛选条件把结果全部过滤掉了。",
+    "metric_null": "查到了记录，但指标值全为空，可能是数据口径或容错问题。",
+    "no_data_in_window": "该时间范围内在这个条件下没有交易记录。",
+}
+
+
 def _summarize(plan: QueryPlan, result: QueryResult, caliber_docs: list, user) -> str:
     ndim = len(plan.dimensions)
     lines: list[str] = []
     if not result.rows:
-        lines.append("该条件下没有查到数据。可能是指标口径、时间范围或你的可见范围导致的。")
+        lines.append(EMPTY_TEXT.get(result.empty_kind, "该条件下没有查到数据。"))
     else:
         metric_names = result.columns[ndim:]
         lines.append(f"查到 {len(result.rows)} 行，指标：{'、'.join(metric_names)}。")
@@ -117,14 +137,64 @@ def _summarize(plan: QueryPlan, result: QueryResult, caliber_docs: list, user) -
     return "\n".join(lines)
 
 
-def _suggestions(plan: QueryPlan) -> list[str]:
-    bl_label = business_lines()["business_lines"][plan.business_line]["label"]
-    return [
-        "按天看趋势",
-        "换成销售额 / 客单价对比",
-        f"查看{bl_label}明细",
-        "导出 CSV / Excel",
-    ]
+def _suggestions(plan: QueryPlan, *, empty_kind: str = "") -> list[Suggestion]:
+    """生成下一步引导。
+
+    有数据：常规分析建议。
+    空结果：按 empty_kind 把对症的选项排在第一位，四项固定齐全
+    （改日期 / 放宽条件 / 看趋势 / 结束），action 是结构化补丁，
+    前端不再把自然语言塞回输入框重解析。
+    """
+    mc = semantic()["metrics"]
+    dc = semantic()["dimensions"]
+    mname = "、".join((mc.get(m) or {}).get("name", m) for m in (plan.metrics or []))
+    dims = [d for d in (plan.dimensions or []) if d]
+    dname = "、".join((dc.get(d) or {}).get("name", d) for d in dims)
+    base = f"{dname}{mname}" if dname else mname
+
+    tr = plan.time_range
+    window = {"date_start": tr.start, "date_end": tr.end} if tr else {}
+
+    def requery(label: str, patch: dict, query: str) -> Suggestion:
+        return Suggestion(label=label, kind="requery", query=query,
+                          action={"op": "query", "patch": patch})
+
+    if not empty_kind:
+        return [
+            requery("按天看趋势", {"dimensions": ["date"]}, f"{base}，按天看趋势"),
+            requery("换成销售额对比", {"metrics": ["sales_amt"]}, f"{base}，换成销售额对比"),
+            requery("查看明细", {"op": "drilldown"}, f"查看{base}明细"),
+            requery("导出 CSV / Excel", {"op": "export"}, "导出 CSV / Excel"),
+        ]
+
+    # 改日期：回退到上一个有数据的等价窗口（用 plan 的窗口天数推近 N 日）
+    days = 7
+    if tr and tr.start and tr.end:
+        from datetime import date, timedelta
+        try:
+            days = (date.fromisoformat(tr.end) - date.fromisoformat(tr.start)).days + 1
+        except ValueError:
+            pass
+    change_date = requery("改日期", {"window": f"r{min(max(days, 1), 30)}"},
+                          f"近{min(max(days, 1), 30)}日{base}")
+    relax = requery("放宽条件",
+                    {"clear_filters": True, "dimensions": []} if plan.filters or dims
+                    else {"window": "r30"},
+                    (f"去掉筛选，看{base}" if plan.filters or dims
+                     else f"放宽到近30日{base}"))
+    trend = requery("看趋势", {"window": "r30", "dimensions": ["date"]},
+                    f"近30日{base}，按天看趋势")
+    stop = Suggestion(label="结束", kind="stop", query="", action={"op": "end"})
+
+    # 对症排序：首选项由诊断决定，其余保持固定顺序供用户自选
+    head = {
+        "partition_missing": change_date,
+        "filter_exhausted": relax,
+        "metric_null": trend,
+        "no_data_in_window": change_date,
+    }.get(empty_kind)
+    rest = [s for s in (change_date, relax, trend, stop) if s is not head]
+    return ([head] if head else []) + rest
 
 
 def _clarify_response(session_id: str, plan: QueryPlan, user_id: str) -> ChatResponse:
@@ -138,7 +208,8 @@ def _clarify_response(session_id: str, plan: QueryPlan, user_id: str) -> ChatRes
         confidence=plan.confidence,
         plan=plan.model_dump(),
         explanation=plan.explanation,
-        suggestions=["近 7 日各城市有效订单量", "华东本月销售额", "物流及时妥投率环比"],
+        suggestions=[Suggestion(label=s, query=s) for s in
+                     ("近 7 日各城市有效订单量", "华东本月销售额", "物流及时妥投率环比")],
     )
 
 
@@ -153,7 +224,8 @@ def _fallback_response(session_id: str, plan: QueryPlan, user_id: str) -> ChatRe
               "可以换个说法，或从下面的示例问题开始。"),
         confidence=plan.confidence,
         plan=plan.model_dump(),
-        suggestions=["近 7 日各城市有效订单量", "华东本月销售额环比", "上海各门店客单价"],
+        suggestions=[Suggestion(label=s, query=s) for s in
+                     ("近 7 日各城市有效订单量", "华东本月销售额环比", "上海各门店客单价")],
     )
 
 
@@ -234,6 +306,15 @@ def chat(req: ChatRequest) -> ChatResponse:
         return ChatResponse(session_id=session.session_id, answer_type="error",
                             text=f"取数失败：{type(e).__name__}: {e}", plan=plan.model_dump())
 
+    # 空结果诊断：与 chat-fc 链路共用同一套分类和话术，
+    # 保证同一业务场景走 /api/chat 或 /api/chat-fc 的响应语义一致。
+    if not result.rows:
+        from .empty_diagnosis import diagnose
+        diag = diagnose(plan, result, user)
+        result.empty_kind = diag.kind
+        result.diagnosis_code = diag.code
+        result.diagnosis_detail = diag.detail or {}
+
     metrics.observe_latency(result.elapsed_ms)
     metrics.incr("result")
 
@@ -279,7 +360,10 @@ def chat(req: ChatRequest) -> ChatResponse:
         export_token=export_token,
         drilldown_token=drilldown_token,
         dim_columns=dim_columns,
-        suggestions=_suggestions(plan),
+        suggestions=_suggestions(plan, empty_kind=result.empty_kind),
+        empty_kind=result.empty_kind,
+        diagnosis_code=result.diagnosis_code,
+        diagnosis_detail=result.diagnosis_detail,
     )
 
 
@@ -290,7 +374,11 @@ def settings_metric_name(metric_id: str) -> str:
 
 
 def chat_fc(req: ChatRequest) -> ChatResponse:
-    """function calling 版主流程：模型选工具 -> 执行 -> 回填 -> 再决策。"""
+    """function calling 版主流程：模型选工具 -> 执行 -> 回填 -> 再决策。
+
+    企业级链路：一个 trace_id 贯穿多轮（调用方透传），turn_index 区分轮次，
+    每轮的 decision / tool_call 都作为 span 落到同一条 trace 上。
+    """
     import json
     from .config import today
     from .llm import get_provider
@@ -298,18 +386,30 @@ def chat_fc(req: ChatRequest) -> ChatResponse:
     from . import dispatcher, tool_schemas
     from ..observability import trace, metrics
 
-    turn_id = trace.new_turn()
+    # 链路身份：调用方透传则复用（多轮共享），否则新建独立 trace
+    trace_id = req.trace_id or trace.new_trace()
+    turn_index = req.turn_index or 1
     metrics.incr("query")
     try:
         user = load_user(req.user_id)
     except PermissionDenied as e:
-        return ChatResponse(session_id="", answer_type="error", text=str(e),
-                            trace_id=turn_id)
+        return ChatResponse(session_id=req.session_id or "", answer_type="error",
+                            text=str(e), trace_id=trace_id)
+
+    # 会话 get_or_create：与确定性通道对齐，供审计/历史/槽位写回使用。
+    # FC 多轮继承仍由 dispatcher.prior_turns（_TURN_CTX）驱动，session 是治理留痕。
+    store = get_store()
+    session = store.get(req.session_id, req.user_id) if req.session_id else None
+    if session is None:
+        session = store.get(store.create(req.user_id), req.user_id)
+    session_id = session.session_id
+    dispatcher.start_turn(trace_id, turn_index, req.query,
+                          session_id=session_id, user_id=req.user_id)
 
     provider = get_provider()
     if not provider.supports_tools:
-        return ChatResponse(session_id="", answer_type="error",
-                            text="当前 provider 不支持 function calling", trace_id=turn_id)
+        return ChatResponse(session_id=session_id, answer_type="error",
+                            text="当前 provider 不支持 function calling", trace_id=trace_id)
 
     system = (
     "你是零售取数 Agent。必须调用工具回答，不要反问用户，不要自己编答案。"
@@ -321,23 +421,61 @@ def chat_fc(req: ChatRequest) -> ChatResponse:
     "维度时按对应词填 dimensions，不要默认加 date。"
     "问物流时效查 logistics，问绩效查 performance，其余查 retail。"
     "用户说导出/下载就调 export_result，说看明细/展开就调 drilldown_detail，"
-    "说查历史就调 query_history。导出和下钻必须先调 query_metrics 拿到结果。"
+    "说查历史就调 query_history。"
+    "一次取数只调用一次 query_metrics，它返回 result_ref；"
+    "下钻、导出、对比直接用该 result_ref 调用对应工具，不要再次调用 query_metrics"
+    "（同轮重复取数会被拒绝）。"
     "用户说环比/同比/和上月比/对比，先调 query_metrics 拿本期，再调 compare_period，"
-    "它会给出当前值/对比值/差值/增长率；不要为对比自己另查一次 query_metrics。"
+    "它会给出当前值/对比值/差值/增长率。"
     "不要编造指标 id。"
     )
+
+    # --- 多轮继承：把本 trace 前几轮已解析的事实注入 system ---
+    # 这是多轮会话的核心：模型必须"看到"上一轮查了什么，否则
+    # "上海呢？"这类省略句会被当成独立问题（HP-030 的病根）。
+    # 只注入真实执行成功的 plan，不把猜测或失败轮塞给模型。
+    prior = dispatcher.prior_turns(trace_id, turn_index)
+    if prior:
+        lines = ["【会话历史（已完成轮次，供继承）】"]
+        for p in prior:
+            seg = f"第{p['turn_index']}轮 用户问：{p['query']}"
+            if p.get("business_line"):
+                seg += (f" → 已解析：业务线={p['business_line']}、指标={p.get('metrics')}、"
+                        f"维度={p.get('dimensions')}、时间窗={p.get('date_start')}~{p.get('date_end')}"
+                        + (f"、过滤={p.get('filters')}" if p.get('filters') else ""))
+            lines.append(seg)
+        lines.append(
+            "本轮若沿用上轮已确定的时间窗/业务线/指标/维度，直接按历史值调用工具；"
+            "只有本轮明确改变或新增的要素才覆盖。省略句（如'上海呢'）指在上轮结果上追加过滤或聚焦，"
+            "不要丢掉上轮的指标与时间窗。"
+        )
+        system += "\n" + "\n".join(lines)
+
+    # 结构化引导补丁：前端"改日期/放宽条件/看趋势"带回的参数直接注入 system，
+    # 不依赖模型重新解析自然语言——这是"动作可执行"的关键落点。
+    patches = []
+    if req.date_start and req.date_end:
+        patches.append(f"用户已选择改日期：date_start={req.date_start}，date_end={req.date_end}，必须照此调用。")
+    if req.dimensions is not None:
+        patches.append(f"用户已选择维度：dimensions={req.dimensions}，必须照此调用。")
+    if req.clear_filters:
+        patches.append("用户已选择放宽条件：本次不要传 filters。")
+    if patches:
+        system += "\n【用户选择的引导动作，参数已确定】\n" + "\n".join(patches)
 
     messages = [{"role": "system", "content": system},
                 {"role": "user", "content": req.query}]
 
-    last_result = None
     for rnd in range(1, dispatcher.MAX_ROUNDS + 1):
         resp = provider.complete_with_tools(messages, tool_schemas.tools_schema())
         if resp is None:
             break
         calls = resp.get("tool_calls") or []
-        trace.decision(turn_id, rnd, calls, resp.get("finish_reason"))
+        trace.decision(trace_id, turn_index, rnd, calls, resp.get("finish_reason"),
+                       session_id=session_id, user_id=req.user_id)
         if not calls:
+            dispatcher.mark_done(trace_id, turn_index, rnd,
+                                 session_id=session_id, user_id=req.user_id)
             break
         messages.append({"role": "assistant", "content": resp.get("content") or "",
                          "tool_calls": [
@@ -347,33 +485,42 @@ def chat_fc(req: ChatRequest) -> ChatResponse:
                                                                    ensure_ascii=False)}}
                              for c in calls]})
         for c in calls:
-            out = dispatcher.execute(turn_id, rnd, c, user)
+            out = dispatcher.execute(trace_id, turn_index, rnd, c, user,
+                                     session_id=session_id, user_id=req.user_id)
             messages.append({"role": "tool", "tool_call_id": c.get("id"),
                              "content": json.dumps(out, ensure_ascii=False)})
-            if c.get("name") == "query_metrics" and out["status"] == "ok":
-                last_result = out["result"]
         if rnd == dispatcher.MAX_ROUNDS:
             metrics.incr("tool_round_limit")
 
-    if last_result is None:
+    # 出口：只读 final_ref 指向的交付快照，模型后续多余查询无论写多少次
+    # 都进 results 版本库，不会覆盖主结果（HP-037 / HP-019 的统一解法）。
+    ctx = dispatcher.get_ctx(trace_id, turn_index)
+    snap = dispatcher.final_snapshot(ctx)
+    if snap is None:
+        audit.log(req.user_id, session_id, "fallback", question=req.query,
+                  confidence=0.0)
         return ChatResponse(
-            session_id="", answer_type="fallback",
+            session_id=session_id, answer_type="fallback",
             text="这次没能确定要查的业务线和指标，请补充（如'零售线近7日各城市有效订单量'）。",
-            trace_id=turn_id,
+            trace_id=trace_id,
         )
-    # 出口：从 turn 上下文取全量结果（dispatcher 给模型的只是 rows[:5] 摘要），
-    # 补齐 web 渲染所需字段，使 chat-fc 与旧 chat 的响应结构一致。
-    ctx = dispatcher.get_ctx(turn_id)
-    full = ctx.get("last_result")
-    plan = ctx.get("last_plan")
+    full, plan = snap.result, snap.plan
     compare = ctx.get("compare_result")
-    if full is None or plan is None:
-        return ChatResponse(session_id="", answer_type="fallback",
-                            text="取数完成但上下文已丢失，请重试。", trace_id=turn_id)
+
+    # 出口 guard：结构一致性校验，不通过则返回 fallback 并留 guard span
+    from . import output_guard
+    guard_fails = output_guard.validate(snap, plan)
+    trace.guard(trace_id, turn_index, dispatcher.MAX_ROUNDS,
+                fails=guard_fails, session_id=session_id, user_id=req.user_id)
+    if guard_fails:
+        audit.log(req.user_id, session_id, "fallback", question=req.query,
+                  guard_fails=guard_fails)
+        return ChatResponse(session_id=session_id, answer_type="fallback",
+                            text="取数结果结构校验未通过，请换一种问法重试。",
+                            trace_id=trace_id, result_ref=snap.ref)
 
     # 有对比时，用 compare 快照里的本期值重建结果表：
-    # compare_period 是在 query_metrics 之后立刻算的，锁住了正确本期；
-    # 若模型多轮里又查了对比期 query_metrics，last_result 会漂移，这里以快照为准。
+    # compare_period 消费 final_ref 锁定的本期结果，这里以同一快照为准。
     result_rows, result_columns = full.rows, full.columns
     if compare and compare.get("rows"):
         rebuilt = []
@@ -386,11 +533,18 @@ def chat_fc(req: ChatRequest) -> ChatResponse:
             result_rows = rebuilt
             result_columns = compare["columns"]
 
-    from types import SimpleNamespace
-    view = SimpleNamespace(rows=result_rows, columns=result_columns)
+    view = _result_view(full, result_rows, result_columns)
+
+    # 治理留痕：审计 + 查询历史 + 会话槽位写回（与确定性通道 /api/chat 对齐）
+    audit.log(req.user_id, session_id, "query",
+              question=req.query, sql=snap.sql, row_count=len(result_rows),
+              business_line=plan.business_line, confidence=plan.confidence)
+    record_query(req.user_id, req.query, plan.model_dump(), snap.sql)
+    store.touch(session, slots=slots_from_plan(plan),
+                turn=Turn(query=req.query, answer_type="result", plan=plan.model_dump()))
 
     export_token = create_export_token(
-        user.user_id, result_columns, result_rows, last_result["sql"], plan.caliber_refs
+        user.user_id, result_columns, result_rows, snap.sql, plan.caliber_refs
     )
     drilldown_token = create_drilldown_token(plan, user)
     dim_columns = []
@@ -399,9 +553,9 @@ def chat_fc(req: ChatRequest) -> ChatResponse:
         dim_columns.append(dcfg.get("column") or "date")
 
     return ChatResponse(
-        session_id="", answer_type="result",
+        session_id=session_id, answer_type="result",
         text=_summarize(plan, view, [], user),
-        sql=last_result["sql"], columns=result_columns,
+        sql=snap.sql, columns=result_columns,
         rows=result_rows, row_count=len(result_rows),
         chart=_chart_spec(plan, view),
         compare=compare,
@@ -412,7 +566,10 @@ def chat_fc(req: ChatRequest) -> ChatResponse:
         export_token=export_token,
         drilldown_token=drilldown_token,
         dim_columns=dim_columns,
-        suggestions=_suggestions(plan),
-        trace_id=turn_id,
+        suggestions=_suggestions(plan, empty_kind=full.empty_kind),
+        trace_id=trace_id, result_ref=snap.ref,
+        empty_kind=full.empty_kind,
+        diagnosis_code=full.diagnosis_code,
+        diagnosis_detail=full.diagnosis_detail,
     )
 
